@@ -319,6 +319,15 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
   <div class="sch"><div id="pnTrenutni"></div>
     <div class="row-btns"><button class="btn" id="pnKrajBtn" hidden>Kraj ture ovdje</button><button class="btn primary" id="slipNeposlani" hidden>Pošalji slipove</button></div></div>
   <ul class="log" id="pnLista" style="margin-top:10px"></ul>
+  <div class="editor" id="pnKmEd" hidden>
+    <b id="pnKmNaslov"></b>
+    <div class="hint" id="pnKmInfo" style="margin:6px 0 8px"></div>
+    <div class="fgrid">
+      <label>Početni km<input id="pnKm0" inputmode="numeric"></label>
+      <label>Završni km<input id="pnKm1" inputmode="numeric"></label>
+    </div>
+    <div class="row-btns"><button class="btn primary" id="pnKmSpremi">Spremi km</button><button class="btn" id="pnKmOdustani">Odustani</button></div>
+  </div>
 
   <h2>Ture za KontoLog (dnevnice)</h2>
   <p class="hint">Tura počinje izlaskom iz BiH, a završava povratkom u BiH. Fajl kretanja se šalje mailom na transport@ i učitava u KontoLogu (Dnevnice vozača). Broj dnevnica ovdje je samo orijentacija – obračunava KontoLog.</p>
@@ -1047,7 +1056,7 @@ function renderPN(){
   $('slipNeposlani').hidden=!nosl.length;$('slipNeposlani').textContent='Pošalji slipove ('+nosl.length+')';
   const lst=[...P.nalozi].sort((a,b)=>b.otvoren-a.otvoren).slice(0,15);
   $('pnLista').innerHTML=lst.length?lst.map(x=>{const sl=(state.slipovi||[]).filter(s=>s.pn===x.id).length;
-    return '<li><div class="l-main"><div>'+opisN(x)+'</div><div class="l-time">'+(x.zatvoren?'zatvoren '+dateTxt(x.zatvoren)+' '+hhmm(x.zatvoren)+(x.km1!=null?' · km '+x.km1+(x.km0!=null?' ('+(x.km1-x.km0)+' km)':''):''):'otvoren')+' · slipova: '+sl+'</div><div class="l-loc">'+(x.poslano?'✔ poslano':'nije poslano')+'</div></div><button class="icon-btn" data-pnpdf="'+x.id+'">PDF</button> <button class="icon-btn" data-pnsend="'+x.id+'">Pošalji</button></li>';}).join('')
+    return '<li><div class="l-main"><div>'+opisN(x)+'</div><div class="l-time">'+(x.zatvoren?'zatvoren '+dateTxt(x.zatvoren)+' '+hhmm(x.zatvoren)+(x.km1!=null?' · km '+x.km1+(x.km0!=null?' ('+(x.km1-x.km0)+' km)':''):''):'otvoren')+' · slipova: '+sl+'</div><div class="l-loc">'+(x.poslano?'✔ poslano':'nije poslano')+'</div></div><button class="icon-btn" data-pnkm="'+x.id+'">Km</button> <button class="icon-btn" data-pnpdf="'+x.id+'">PDF</button> <button class="icon-btn" data-pnsend="'+x.id+'">Pošalji</button></li>';}).join('')
     :'<li class="empty">Još nema putnih naloga.</li>';
   $('pnBazaTxt').textContent=P.cfg.baza?('Baza: '+P.cfg.baza.lat.toFixed(5)+', '+P.cfg.baza.lon.toFixed(5)+' (krug '+P.cfg.r+' m)'):'Baza nije postavljena – stani na parking baze i dodirni „Ovdje je baza“.';
   if(document.activeElement!==$('pnSljedeci'))$('pnSljedeci').value=P.cfg.sljedeci;
@@ -1055,7 +1064,8 @@ function renderPN(){
   $('pnZatvorenCard').hidden=!nov;if(nov)$('pnZatvorenTxt').textContent='Zatvoren putni nalog '+pnOznaka(nov)+(nov.km0!=null&&nov.km1!=null?' · '+(nov.km1-nov.km0)+' km':'')+'. Pošalji ga u KontoLog.';
 }
 $('pnLista').addEventListener('click',async e=>{
-  const a=e.target.closest('[data-pnpdf]'),b=e.target.closest('[data-pnsend]');
+  const a=e.target.closest('[data-pnpdf]'),b=e.target.closest('[data-pnsend]'),c=e.target.closest('[data-pnkm]');
+  if(c){pnKmUredi(c.dataset.pnkm);return;}
   try{if(a){const n=pnS().nalozi.find(x=>x.id===a.dataset.pnpdf);download(await pnPdf(n),'PN_'+n.broj+'-'+n.godina+'.pdf');}
     if(b)await posaljiNalog(b.dataset.pnsend);}catch(err){toast(err.message||'Greška.');}
 });
@@ -1063,8 +1073,34 @@ $('pnBazaBtn').addEventListener('click',()=>{if(!fix||Date.now()-fix.t>60e3){toa
 $('pnSljedeci').addEventListener('change',e=>{const v=parseInt(e.target.value,10);if(v>0){pnS().cfg.sljedeci=v;save();renderPN();}});
 $('pnBrojiloBtn').addEventListener('click',()=>{const v=pnum($('pnBrojilo').value);if(v==null||v<0){toast('Upiši stanje brojila u km.');return;}
   const st=odoKm();pnS().odo={km:v,at:state.odo||0,t:Date.now(),razlika:st!=null?Math.round(v-st):null};
-  const n=pnOtvoren();if(n&&n.km0==null)n.km0=Math.round(v);
-  save();renderPN();toast(st!=null?'Brojilo upisano. Razlika prema GPS-u: '+Math.round(v-st)+' km.':'Brojilo upisano.');$('pnBrojilo').value='';});
+  const n=pnOtvoren()||pnLokalni();if(n&&n.km0==null)n.km0=Math.round(v);
+  save();renderPN();toast(st!=null?'Brojilo upisano. Razlika prema GPS-u: '+Math.round(v-st)+' km.':'Brojilo upisano.');$('pnBrojilo').value='';
+  // otvoren nalog i brojilo se ne slaže: ponudi ispravku početnog km
+  const raz=st!=null?Math.round(v-st):0;
+  if(n&&n.km0!=null&&raz!==0)pnKmUredi(n.id,'Brojilo se razlikuje od izračunatog za '+(raz>0?'+':'')+raz+' km. Ako je pogrešan bio početni km, ispravi ga ovdje (prijedlog: '+(n.km0+raz)+'). Ako je početni bio tačan, samo odustani.');});
+let pnKmId=null;
+function pnKmUredi(id,poruka){
+  const n=pnS().nalozi.find(x=>x.id===id);if(!n)return;pnKmId=id;
+  const prev=[...pnS().nalozi].filter(x=>x.id!==id&&x.zatvoren&&x.zatvoren<=n.otvoren&&x.km1!=null).sort((a,b)=>b.zatvoren-a.zatvoren)[0];
+  $('pnKmNaslov').textContent='Km za PN '+pnOznaka(n);
+  $('pnKmInfo').textContent=(poruka?poruka+' ':'')+(prev?'Prethodni nalog PN '+pnOznaka(prev)+' završio je na '+prev.km1+' km.':'');
+  $('pnKm0').value=n.km0!=null?n.km0:'';$('pnKm1').value=n.km1!=null?n.km1:'';$('pnKm1').disabled=!n.zatvoren;
+  $('pnKmEd').hidden=false;$('pnKmEd').scrollIntoView({behavior:'smooth',block:'center'});
+}
+$('pnKmOdustani').addEventListener('click',()=>{$('pnKmEd').hidden=true;pnKmId=null;});
+$('pnKmSpremi').addEventListener('click',()=>{
+  const n=pnS().nalozi.find(x=>x.id===pnKmId);if(!n)return;
+  const k0=pnum($('pnKm0').value),k1=n.zatvoren?pnum($('pnKm1').value):n.km1;
+  if(k0==null||k0<0){toast('Upiši početni km.');return;}
+  if(k1!=null&&k1<k0){toast('Završni km ne može biti manji od početnog.');return;}
+  const d=Math.round(k0)-(n.km0!=null?n.km0:Math.round(k0));
+  // dnevni km zapisani prije upisa brojila u ovom nalogu nosili su istu grešku
+  const o=pnS().odo,doT=o&&o.t>n.otvoren&&(!n.zatvoren||o.t<=n.zatvoren)?o.t:null;
+  if(d&&doT)state.entries.forEach(e=>{if(e.odoKm!=null&&e.start>=n.otvoren&&e.start<doT)e.odoKm+=d;});
+  n.km0=Math.round(k0);if(n.zatvoren)n.km1=k1!=null?Math.round(k1):null;
+  $('pnKmEd').hidden=true;pnKmId=null;save();renderPN();
+  toast('Km spremljeni'+(n.km1!=null?': '+(n.km1-n.km0)+' km.':'.'));
+});
 $('pnKrajBtn').addEventListener('click',()=>{const n=pnOtvoren();if(n){if(n.vrsta==='?')n.vrsta='T';zatvoriNalog(n,Date.now(),'kraj ture');}});
 $('pnKrajDa').addEventListener('click',()=>{$('pnKraj').hidden=true;const n=pnOtvoren();if(n)zatvoriNalog(n,stoppedSince||Date.now(),'kraj ture');});
 $('pnKrajNe').addEventListener('click',()=>{$('pnKraj').hidden=true;const n=pnOtvoren();if(n){n.nastavak=Date.now();save();}});
