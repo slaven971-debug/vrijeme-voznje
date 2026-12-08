@@ -644,6 +644,7 @@ $('sayBtn').addEventListener('click',()=>{unlockAudio();sayStatus();});
 
 /* ---------- Schengen 90/180 ---------- */
 const SCH=new Set(['AT','BE','BG','HR','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','CH']);
+function fullDate(k){return dateTxt(dayStartOf(k))+new Date(dayStartOf(k)).getFullYear();}
 function addDays(k,n){const d=new Date(dayStartOf(k));d.setDate(d.getDate()+n);return dateKey(d.getTime());}
 function markSch(k){
   const sc=state.sch;
@@ -680,12 +681,12 @@ function renderSch(){
   else{$('schLeft').textContent=x.left;$('schLeftLbl').textContent=x.left===1?'dan ostao u Šengenu':'dana ostalo u Šengenu';
     $('schLeft').style.color=x.left<=0?'var(--over)':x.left<=10?'var(--near)':'';}
   let sub='';
-  if(sc.anchor)sub='Zadnje stanje: '+sc.anchor.left+' dana, '+dateTxt(dayStartOf(sc.anchor.date))+new Date(dayStartOf(sc.anchor.date)).getFullYear()+'. Od tada potrošeno '+x.used.length+'. ';
+  if(sc.anchor)sub='Zadnje stanje: '+sc.anchor.left+' dana, '+fullDate(sc.anchor.date)+'. Od tada potrošeno '+x.used.length+'. ';
   sub+=sc.inside?'Sad si u Šengenu, današnji dan se broji.':'Sad si izvan Šengena.';
-  if(x.left!==null&&x.left>0&&sc.inside)sub+=' Bez izlaska, zadnji dozvoljeni dan: '+dateTxt(dayStartOf(addDays(x.today,x.left-(sc.days[x.today]?0:1))))+'.';
+  if(x.left!==null&&x.left>0&&sc.inside)sub+=' Bez izlaska, zadnji dozvoljeni dan: '+fullDate(addDays(x.today,x.left-(sc.days[x.today]?0:1)))+'.';
   $('schSub').textContent=sub;
   $('schDays').innerHTML=x.used.length?x.used.map(k=>'<button data-sday="'+k+'" title="Ukloni dan">'+dateTxt(dayStartOf(k))+' ✕</button>').join(''):'<span class="sub" style="margin:0">Još nema dana od zadnjeg stanja.</span>';
-  $('schOwn').textContent=x.full?'Vlastita evidencija (zadnjih 180 dana): '+x.own+' dana u Šengenu, ostalo '+(90-x.own)+'.':(sc.start?'Vlastita evidencija od '+dateTxt(dayStartOf(sc.start))+'. Od '+dateTxt(dayStartOf(addDays(sc.start,179)))+' aplikacija sama računa 90/180 kao kontrolu.':'');
+  $('schOwn').textContent=x.full?'Vlastita evidencija (zadnjih 180 dana): '+x.own+' dana u Šengenu, ostalo '+(90-x.own)+'.':(sc.start?'Vlastita evidencija od '+fullDate(sc.start)+'. Od '+fullDate(addDays(sc.start,179))+' aplikacija sama računa 90/180 kao kontrolu.':'');
   $('schAsk').hidden=!sc.ask;
   if(!$('schDate').value)$('schDate').value=x.today;
   $('schDate').max=x.today;$('schAddDate').max=x.today;
