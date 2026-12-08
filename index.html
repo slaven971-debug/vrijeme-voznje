@@ -168,6 +168,11 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
 </head>
 <body>
 <main>
+  <div class="msg" id="instBox" style="margin:0 0 12px" hidden>
+    <b>Aplikacija na početnom ekranu</b>
+    <div id="instTxt" style="margin:6px 0 10px">Dodaj ikonu na početni ekran: otvara se kao prava aplikacija, bez adresne trake, i radi i bez interneta.</div>
+    <div class="row-btns"><button class="btn primary" id="instBtn">Instaliraj aplikaciju</button></div>
+  </div>
   <div class="strip">
     <span class="chip" id="cGps"><i></i><span>GPS</span></span>
     <span class="chip" id="cAuto"><i></i><span>Automatika</span></span>
@@ -1567,6 +1572,22 @@ setInterval(()=>{
 },1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){reloadIfNewer();renderAll();wake();startGps();}});
 window.addEventListener('focus',reloadIfNewer);
+/* ---------- instalacija na početni ekran ---------- */
+(function(){
+  const box=$('instBox'),btn=$('instBtn'),txt=$('instTxt');
+  const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let ev=null;
+  const show=()=>{box.hidden=installed();};
+  if(ios){txt.textContent='Na iPhoneu (Safari): dodirni Dijeli (kvadrat sa strelicom gore), pa „Dodaj na početni ekran“, pa „Dodaj“.';btn.parentNode.hidden=true;}
+  else btn.addEventListener('click',async()=>{
+    if(ev){ev.prompt();const r=await ev.userChoice;ev=null;if(r&&r.outcome==='accepted')box.hidden=true;}
+    else toast('U Chrome meniju (⋮) odaberi „Instaliraj aplikaciju“ ili „Dodaj na početni ekran“.');
+  });
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;show();});
+  window.addEventListener('appinstalled',()=>{ev=null;box.hidden=true;toast('Aplikacija je dodana na početni ekran.');});
+  show();
+})();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
 </script>
