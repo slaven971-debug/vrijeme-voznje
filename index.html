@@ -200,7 +200,7 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
     <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnTura">Tura</button><button class="btn" id="pnLokal">Lokalno</button></div>
   </div>
   <div class="schask" id="pnKraj" hidden>
-    <p>Stojite u BiH van baze. Je li tura završena ovdje?</p>
+    <p id="pnKrajTxt">Je li tura završena?</p>
     <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnKrajDa">Da, kraj ture</button><button class="btn" id="pnKrajNe">Ne</button></div>
   </div>
   <div class="schask" id="slipPitaj" hidden>
@@ -838,11 +838,17 @@ function pnStajanje(since){
         const P=pnS();P.nalozi=P.nalozi.filter(x=>x.id!==n.id);if(P.cfg.sljedeci===n.broj+1)P.cfg.sljedeci--;}
       else{n.vrsta='L';n.dijelovi=[{od:n.otvoren,do:since,km0:n.km0,km1:odoKm()}];}
       $('pnPitaj').hidden=true;save();renderPN();
-    }else zatvoriNalog(n,since,'baza');
+    }else{
+      // baza je i kuća: tura se NE zatvara sama čim kamion stane.
+      // Pita se jednom poslije 10 min; sama se zatvara samo ako je kamion bio van BiH i stoji u bazi 3 h.
+      if(st>=10*M&&pnStopObradjen!=='b'+since){pnStopObradjen='b'+since;
+        $('pnKrajTxt').textContent='U bazi ste. Je li tura '+n.broj+' završena?';$('pnKraj').hidden=false;say('U bazi ste. Je li tura završena?');}
+      if(n.granica&&st>=3*H&&!(n.nastavak&&n.nastavak>=since))zatvoriNalog(n,since,'baza');
+    }
     return;
   }
   if(n&&n.vrsta==='T'&&n.granica&&state.lastCC==='BA'&&!naBazi(fix)&&st>=60*M&&pnStopObradjen!==since){
-    pnStopObradjen=since;$('pnKraj').hidden=false;say('Je li tura završena ovdje?');
+    pnStopObradjen=since;$('pnKrajTxt').textContent='Stojite u BiH van baze. Je li tura završena ovdje?';$('pnKraj').hidden=false;say('Je li tura završena ovdje?');
   }
   if(st>=60e3&&pnStopObradjen!=='f'+since){pnStopObradjen='f'+since;provjeriPumpu();}
 }
@@ -1043,7 +1049,7 @@ $('pnBrojiloBtn').addEventListener('click',()=>{const v=pnum($('pnBrojilo').valu
   save();renderPN();toast(st!=null?'Brojilo upisano. Razlika prema GPS-u: '+Math.round(v-st)+' km.':'Brojilo upisano.');$('pnBrojilo').value='';});
 $('pnKrajBtn').addEventListener('click',()=>{const n=pnOtvoren();if(n){if(n.vrsta==='?')n.vrsta='T';zatvoriNalog(n,Date.now(),'kraj ture');}});
 $('pnKrajDa').addEventListener('click',()=>{$('pnKraj').hidden=true;const n=pnOtvoren();if(n)zatvoriNalog(n,stoppedSince||Date.now(),'kraj ture');});
-$('pnKrajNe').addEventListener('click',()=>{$('pnKraj').hidden=true;});
+$('pnKrajNe').addEventListener('click',()=>{$('pnKraj').hidden=true;const n=pnOtvoren();if(n){n.nastavak=Date.now();save();}});
 $('pnTura').addEventListener('click',()=>{const n=pnOtvoren();if(n){n.vrsta='T';$('pnPitaj').hidden=true;save();renderPN();}});
 $('pnLokal').addEventListener('click',()=>{$('pnPitaj').hidden=true;toast('Lokalna vožnja – pripojiće se lokalnom nalogu po povratku u bazu.');});
 $('pnPoslati').addEventListener('click',()=>{if(state.pnNovi)posaljiNalog(state.pnNovi);});
