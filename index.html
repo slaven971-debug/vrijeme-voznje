@@ -195,6 +195,10 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
     </div>
   </div>
 
+  <div class="schask" id="turaCard" hidden>
+    <p id="turaCardTxt">Tura završena.</p>
+    <div class="row-btns" style="margin-top:0"><button class="btn primary" id="turaSend">Pošalji u KontoLog</button><button class="btn" id="turaLater">Kasnije</button></div>
+  </div>
   <div class="schask" id="schAsk" hidden>
     <p>Izlaz iz Šengena. Koliko dana vam je ostalo?</p>
     <div class="sch-in" style="margin-top:0"><label>Ostalo dana<input id="askLeft" inputmode="numeric" placeholder="npr. 47"></label><div style="display:flex;align-items:end;gap:8px"><button class="btn primary" id="askSave">Spremi</button><button class="btn" id="askLater">Kasnije</button></div></div>
@@ -274,6 +278,10 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
   <div class="tb" id="monthTb"></div>
   <div class="row-btns"><button class="btn" id="monthCopy">Kopiraj tabelu</button></div>
 
+  <h2>Ture za KontoLog (dnevnice)</h2>
+  <p class="hint">Tura počinje izlaskom iz BiH, a završava povratkom u BiH. Fajl kretanja se šalje mailom na transport@ i učitava u KontoLogu (Dnevnice vozača). Broj dnevnica ovdje je samo orijentacija – obračunava KontoLog.</p>
+  <ul class="log" id="tureList"></ul>
+
   <h2>Šengen: dani boravka (90/180)</h2>
   <div class="sch">
     <div class="sch-big"><b id="schLeft">—</b><span id="schLeftLbl">upiši stanje koje ti kaže policija</span></div>
@@ -324,7 +332,7 @@ const TYPES={drive:'Vožnja',work:'Ostali rad',avail:'Raspoloživost',rest:'Odmo
 const ORDER=['drive','avail','work','rest'];
 const KEY='vrijeme-voznje-v1';
 
-let state={entries:[],profile:{},days:{},borders:[],km:{},opts:{auto:true,voice:true,wake:true},sch:{days:{},inside:false,start:null,anchor:null,last:null,ask:false},updatedAt:0};
+let state={entries:[],profile:{},days:{},borders:[],km:{},opts:{auto:true,voice:true,wake:true},sch:{days:{},inside:false,start:null,anchor:null,last:null,ask:false},ture:[],odo:0,updatedAt:0};
 let editingId=null;
 
 const $=id=>document.getElementById(id);
@@ -352,6 +360,8 @@ function normalize(p){
   if(p&&Array.isArray(p.borders))s.borders=p.borders; if(p&&p.km)s.km=p.km;
   if(p&&p.opts)Object.assign(s.opts,p.opts); s.updatedAt=(p&&p.updatedAt)||0;
   if(p&&p.lastCC)s.lastCC=p.lastCC;
+  s.ture=Array.isArray(p&&p.ture)?p.ture:[];s.odo=(p&&p.odo)||0;
+  if(p&&p.turaNova)s.turaNova=p.turaNova;
   s.sch=Object.assign({days:{},inside:false,start:null,anchor:null,last:null,ask:false},p&&p.sch||{});
   return s;
 }
@@ -363,6 +373,7 @@ function prune(){
   Object.keys(state.days).forEach(k=>{if(dayStartOf(k)<cutoff)delete state.days[k];});
   Object.keys(state.km).forEach(k=>{if(dayStartOf(k)<cutoff)delete state.km[k];});
   state.borders=state.borders.filter(b=>b.t>=cutoff);
+  state.ture=state.ture.filter(t=>t.kraj>=Date.now()-400*D);
   const schCut=Date.now()-400*D;Object.keys(state.sch.days).forEach(k=>{if(dayStartOf(k)<schCut)delete state.sch.days[k];});
   const s=sorted();const firstKeep=s.findIndex(e=>e.start>=cutoff);
   if(firstKeep>0)state.entries=s.slice(firstKeep-1);
@@ -507,7 +518,7 @@ function onFix(p){
     // kilometres: only real movement, good accuracy, sane jumps
     if(dt>0&&f.acc<=40&&prevFix.acc<=40&&dist<3000&&dist/dt<50&&(v||0)>1.4){
       const k=dateKey(f.t),cc=placeCache.cc||state.lastCC||'??';
-      state.km[k]=state.km[k]||{};state.km[k][cc]=(state.km[k][cc]||0)+dist;kmDirty=true;
+      state.km[k]=state.km[k]||{};state.km[k][cc]=(state.km[k][cc]||0)+dist;state.odo=(state.odo||0)+dist;kmDirty=true;
     }
   }
   fix.v=v||0;
@@ -585,8 +596,9 @@ async function maybeGeocode(force){
     if(prevCC&&g.cc&&prevCC!==g.cc){
       const lastB=state.borders[state.borders.length-1];
       if(!lastB||lastB.to!==g.cc||f.t-lastB.t>30*M){
-        state.borders.push({t:f.t,from:prevCC,to:g.cc,place:g.town?g.town.toUpperCase():g.name,lat:+f.lat.toFixed(5),lon:+f.lon.toFixed(5)});
-        save();renderLog();renderSheet();
+        state.borders.push({t:f.t,from:prevCC,to:g.cc,place:g.town?g.town.toUpperCase():g.name,lat:+f.lat.toFixed(5),lon:+f.lon.toFixed(5),odo:Math.round(state.odo||0)});
+        if(g.cc==='BA')zatvoriTuru();
+        save();renderLog();renderSheet();renderTure();
         say('Prelazak granice: '+prevCC+' u '+g.cc+', '+hhmm(f.t)+'.');
         toast('Granica '+prevCC+' → '+g.cc+' zabilježena');
       }
@@ -660,6 +672,60 @@ function sayStatus(){
   say(t,true);
 }
 $('sayBtn').addEventListener('click',()=>{unlockAudio();sayStatus();});
+
+/* ---------- ture za KontoLog: jedna tura = jedan putni nalog ---------- */
+const DRZ={HR:'Hrvatska',SI:'Slovenija',AT:'Austrija',DE:'Njemačka',HU:'Mađarska',SK:'Slovačka',CZ:'Češka',PL:'Poljska',IT:'Italija',RS:'Srbija',ME:'Crna Gora',BA:'BiH',CH:'Švicarska',FR:'Francuska',NL:'Holandija',BE:'Belgija',RO:'Rumunija',BG:'Bugarska'};
+const drzNaziv=cc=>DRZ[cc]||cc;
+function isoLocal(t){const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());}
+function dnevnicaJedinica(h){const f=Math.floor(h/24+1e-9),r=h-24*f;return f+(r>12?1:r>8?0.5:0);}
+function zatvoriTuru(){
+  // posljednji izlazak iz BiH i povratak u BiH koji je upravo zabilježen
+  const B=state.borders,kraj=B[B.length-1];
+  let i=B.length-2;while(i>=0&&B[i].from!=='BA')i--;
+  if(i<0)return;               // izlazak iz BiH nije zabilježen u aplikaciji – tura se ne može složiti
+  const dio=B.slice(i);        // od izlaska iz BiH do povratka
+  if(state.ture.some(t=>t.pocetak===dio[0].t))return;
+  const seg=[];
+  for(let j=0;j<dio.length-1;j++){const a=dio[j],b=dio[j+1];
+    seg.push({drzava:drzNaziv(a.to),ulaz:isoLocal(a.t),izlaz:isoLocal(b.t),lok_in:a.place||'',lok_out:b.place||'',km:(a.odo!=null&&b.odo!=null)?Math.round((b.odo-a.odo)/100)/10:null});}
+  seg.push({drzava:'BiH',ulaz:isoLocal(kraj.t),izlaz:null,lok_in:kraj.place||'',lok_out:'',km:null});
+  const h=(kraj.t-dio[0].t)/H;
+  const t={id:uid(),pocetak:dio[0].t,kraj:kraj.t,sati:h,dana:dnevnicaJedinica(h),drzave:[...new Set(seg.slice(0,-1).map(x=>x.drzava))],segmenti:seg,poslano:null};
+  state.ture.push(t);state.turaNova=t.id;
+  say('Tura završena. Van BiH '+spokenHm(kraj.t-dio[0].t)+'. Pošaljite fajl kretanja u KontoLog.');
+}
+function turaFajl(t){
+  const o={format:'vrijeme-voznje-kretanje',verzija:1,reg:(state.profile.plate||''),vozac:(state.profile.name||''),
+    tura:{pocetak:isoLocal(t.pocetak),kraj:isoLocal(t.kraj)},segmenti:t.segmenti};
+  const ime='kretanje_'+(state.profile.plate||'vozilo').replace(/[^A-Z0-9]/gi,'')+'_'+isoLocal(t.pocetak).slice(0,10)+'_'+isoLocal(t.kraj).slice(0,10)+'.json';
+  return {ime,blob:new Blob([JSON.stringify(o,null,1)],{type:'application/json'})};
+}
+async function posaljiTuru(id){
+  const t=state.ture.find(x=>x.id===id);if(!t)return;
+  if(!state.profile.plate||!state.profile.name){toast('Prvo upiši ime i registraciju (dio Tachobuch).');$('pName').scrollIntoView({behavior:'smooth',block:'center'});return;}
+  const {ime,blob}=turaFajl(t);
+  const file=new File([blob],ime,{type:'application/json'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'Kretanje '+ime,text:'Fajl kretanja za KontoLog (dnevnice): '+fmtTura(t)});
+      t.poslano=Date.now();save();renderTure();toast('Poslano.');return;
+    }
+  }catch(e){if(e&&e.name==='AbortError')return;}
+  download(blob,ime);t.poslano=Date.now();save();renderTure();toast('Fajl spremljen u Preuzimanja – pošalji ga mailom na transport@.');
+}
+function fmtTura(t){return dateTxt(t.pocetak)+' '+hhmm(t.pocetak)+' – '+dateTxt(t.kraj)+' '+hhmm(t.kraj);}
+function renderTure(){
+  const el=$('tureList');if(!el)return;
+  const L=[...state.ture].sort((a,b)=>b.kraj-a.kraj).slice(0,20);
+  el.innerHTML=L.length?L.map(t=>'<li><span style="color:var(--avail)">'+ICON.border+'</span><div class="l-main"><div>'+esc(fmtTura(t))+'</div><div class="l-time">'+esc(t.drzave.join(', '))+' · '+hm(t.sati*H)+' h · '+String(t.dana).replace('.',',')+' dnevnica</div><div class="l-loc">'+(t.poslano?'✔ poslano '+dateTxt(t.poslano)+' '+hhmm(t.poslano):'<b style="color:var(--near)">nije poslano</b>')+'</div></div><button class="icon-btn" data-tura="'+t.id+'">'+(t.poslano?'Ponovo':'Pošalji')+'</button></li>').join('')
+    :'<li class="empty">Još nema završenih tura. Tura se zatvara sama kad se vratiš u BiH.</li>';
+  const nova=state.turaNova&&state.ture.find(x=>x.id===state.turaNova&&!x.poslano);
+  $('turaCard').hidden=!nova;
+  if(nova)$('turaCardTxt').textContent='Tura završena: '+fmtTura(nova)+' · '+nova.drzave.join(', ')+' · '+String(nova.dana).replace('.',',')+' dnevnica';
+}
+$('tureList').addEventListener('click',e=>{const b=e.target.closest('[data-tura]');if(b)posaljiTuru(b.dataset.tura);});
+$('turaSend').addEventListener('click',()=>{if(state.turaNova)posaljiTuru(state.turaNova);});
+$('turaLater').addEventListener('click',()=>{state.turaNova=null;save();renderTure();});
 
 /* ---------- Schengen 90/180 ---------- */
 const SCH=new Set(['AT','BE','BG','HR','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','CH']);
@@ -834,7 +900,7 @@ function renderLog(){
     return '<li><span style="color:'+cssVar(s.type)+'">'+ICON[s.type]+'</span><div class="l-main"><div>'+TYPES[s.type]+(s.auto?' <small style="color:var(--muted)">auto</small>':'')+'</div><div class="l-time">'+clock(s.start)+' – '+(live?'sada':clock(s.end))+'</div>'+locLine(s)+'</div><span class="l-dur" data-live="'+(live?1:0)+'">'+hm(s.end-s.start)+'</span><button class="icon-btn" data-edit="'+s.id+'">Uredi</button></li>';
   }).join(''):'<li class="empty">Još nema zapisa u zadnjih 48 sati.</li>';
 }
-function renderAll(){renderActs();renderLog();renderLive();renderSheet();renderMonth();renderSch();renderChips();renderPlace();}
+function renderAll(){renderActs();renderLog();renderLive();renderSheet();renderMonth();renderSch();renderTure();renderChips();renderPlace();}
 
 /* ---------- editor ---------- */
 $('legend').innerHTML=ORDER.map(t=>'<span><i style="background:'+cssVar(t)+'"></i>'+TYPES[t]+'</span>').join('');
