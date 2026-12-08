@@ -670,23 +670,28 @@ function schState(){
   const used=sc.anchor?Object.keys(sc.days).filter(k=>k>sc.anchor.date).sort():[];
   const left=sc.anchor?sc.anchor.left-used.length:null;
   // own 90/180 count over the last 180 days, reliable only with 180 days of history
+  const ownAt=D=>Object.keys(sc.days).filter(k=>k>=addDays(D,-179)&&k<=D).length;
   const from=addDays(today,-179);
-  const own=Object.keys(sc.days).filter(k=>k>=from&&k<=today).length;
-  const full=sc.start&&sc.start<=from;
-  return {left,used,own,full,today};
+  const own=ownAt(today);
+  const full=!!(sc.start&&sc.start<=from);
+  // with full history that matches the police figure, the exact 90/180 count is the main number
+  const verified=full&&sc.anchor&&sc.start<=addDays(sc.anchor.date,-179)&&90-ownAt(sc.anchor.date)===sc.anchor.left;
+  const main=verified?90-own:left;
+  return {left,used,own,full,verified,main,today};
 }
 function renderSch(){
   const sc=state.sch,x=schState();
-  if(x.left===null){$('schLeft').textContent='—';$('schLeftLbl').textContent='upiši stanje koje ti kaže policija';}
-  else{$('schLeft').textContent=x.left;$('schLeftLbl').textContent=x.left===1?'dan ostao u Šengenu':'dana ostalo u Šengenu';
-    $('schLeft').style.color=x.left<=0?'var(--over)':x.left<=10?'var(--near)':'';}
+  if(x.main===null){$('schLeft').textContent='—';$('schLeftLbl').textContent='upiši stanje koje ti kaže policija';}
+  else{$('schLeft').textContent=x.main;$('schLeftLbl').textContent=(x.main===1?'dan ostao u Šengenu':'dana ostalo u Šengenu')+(x.verified?' (tačno 90/180)':'');
+    $('schLeft').style.color=x.main<=0?'var(--over)':x.main<=10?'var(--near)':'';}
   let sub='';
   if(sc.anchor)sub='Zadnje stanje: '+sc.anchor.left+' dana, '+fullDate(sc.anchor.date)+'. Od tada potrošeno '+x.used.length+'. ';
   sub+=sc.inside?'Sad si u Šengenu, današnji dan se broji.':'Sad si izvan Šengena.';
-  if(x.left!==null&&x.left>0&&sc.inside)sub+=' Bez izlaska, zadnji dozvoljeni dan: '+fullDate(addDays(x.today,x.left-(sc.days[x.today]?0:1)))+'.';
+  if(x.verified)sub+=' Puna istorija 180 dana slaže se s policijskim stanjem, pa se računa tačno: stari dani ispadaju i broj sam raste.';
+  if(x.main!==null&&x.main>0&&sc.inside&&!x.verified)sub+=' Bez izlaska, zadnji dozvoljeni dan: '+fullDate(addDays(x.today,x.main-(sc.days[x.today]?0:1)))+'.';
   $('schSub').textContent=sub;
   $('schDays').innerHTML=x.used.length?x.used.map(k=>'<button data-sday="'+k+'" title="Ukloni dan">'+dateTxt(dayStartOf(k))+' ✕</button>').join(''):'<span class="sub" style="margin:0">Još nema dana od zadnjeg stanja.</span>';
-  $('schOwn').textContent=x.full?'Vlastita evidencija (zadnjih 180 dana): '+x.own+' dana u Šengenu, ostalo '+(90-x.own)+'.':(sc.start?'Vlastita evidencija od '+fullDate(sc.start)+'. Od '+fullDate(addDays(sc.start,179))+' aplikacija sama računa 90/180 kao kontrolu.':'');
+  $('schOwn').textContent=x.full?'Zadnjih 180 dana: '+x.own+' dana u Šengenu, ostalo '+(90-x.own)+'.'+(x.left!==null?' Samo od policijskog stanja: ostalo '+x.left+'.':''):(sc.start?'Vlastita evidencija od '+fullDate(sc.start)+'. Od '+fullDate(addDays(sc.start,179))+' aplikacija sama računa 90/180 kao kontrolu.':'');
   $('schAsk').hidden=!sc.ask;
   if(!$('schDate').value)$('schDate').value=x.today;
   $('schDate').max=x.today;$('schAddDate').max=x.today;
@@ -712,8 +717,7 @@ function renderChips(){
   chip('cAuto',state.opts.auto?'on':'','Automatika '+(state.opts.auto?'uklj.':'isklj.'));
   chip('cScreen',wakeLock?'on':(state.opts.wake?'warn':''),wakeLock?'Ekran upaljen':'Ekran se gasi');
   chip('cNet',navigator.onLine?'on':'warn',navigator.onLine?'Internet':'Bez interneta');
-  const sx=state.sch;let sl=null;
-  if(sx.anchor)sl=sx.anchor.left-Object.keys(sx.days).filter(k=>k>sx.anchor.date).length;
+  const sl=schState().main;
   chip('cSch',sl===null?'warn':sl<=0?'bad':sl<=10?'warn':'on',sl===null?'Šengen: upiši stanje':'Šengen: ostalo '+sl);
 }
 $('cGps').addEventListener('click',()=>{if(gpsErr)toast(gpsErr);startGps();});
@@ -1041,8 +1045,19 @@ $('optWake').addEventListener('change',e=>{state.opts.wake=e.target.checked;save
 $('expBtn').addEventListener('click',()=>{download(new Blob([JSON.stringify(state)],{type:'application/json'}),'vrijeme-voznje-kopija-'+dateKey(Date.now())+'.json');msg('setMsg','Kopija je spremljena u Preuzimanja.','ok');});
 $('impIn').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;
-  try{const p=normalize(JSON.parse(await f.text()));if(!p.entries.length&&!p.profile.name)throw new Error();
-    state=p;save();renderOpts();renderAll();msg('setMsg','Uvezeno: '+p.entries.length+' zapisa.','ok');}
+  try{
+    const raw=JSON.parse(await f.text());
+    if(raw&&raw.kind==='schengen'&&raw.sch&&raw.sch.days){
+      // Schengen history only: merge, keep everything else
+      const sc=state.sch;Object.keys(raw.sch.days).forEach(k=>{sc.days[k]=1;});
+      if(raw.sch.start&&(!sc.start||raw.sch.start<sc.start))sc.start=raw.sch.start;
+      if(raw.sch.anchor&&(!sc.anchor||raw.sch.anchor.date>=sc.anchor.date))sc.anchor=raw.sch.anchor;
+      if(raw.sch.last&&(!sc.last||raw.sch.last>sc.last))sc.last=raw.sch.last;
+      save();renderAll();msg('setMsg','Šengen: uvezeno '+Object.keys(raw.sch.days).length+' dana.','ok');
+    }else{
+      const p=normalize(raw);if(!p.entries.length&&!p.profile.name)throw new Error();
+      state=p;save();renderOpts();renderAll();msg('setMsg','Uvezeno: '+p.entries.length+' zapisa.','ok');
+    }}
   catch(_){msg('setMsg','Ovo nije ispravna kopija podataka.','bad');}
   e.target.value='';
 });
