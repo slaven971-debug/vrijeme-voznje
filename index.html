@@ -1104,6 +1104,26 @@ function checkAlerts(){
   }
 }
 
+/* ---------- import Schengen days from a link: #sch=a22-20261207.s20260602.d20260602,... ---------- */
+function importFromHash(){
+  const h=location.hash||'';
+  if(!h.startsWith('#sch='))return;
+  try{
+    const ymd=x=>x.slice(0,4)+'-'+x.slice(4,6)+'-'+x.slice(6,8);
+    const parts={};decodeURIComponent(h.slice(5)).split('.').forEach(x=>{parts[x[0]]=x.slice(1);});
+    const days=(parts.d||'').split(',').filter(x=>/^\d{8}$/.test(x)).map(ymd);
+    if(!days.length)throw new Error();
+    const sc=state.sch;days.forEach(k=>{sc.days[k]=1;});
+    if(parts.s&&/^\d{8}$/.test(parts.s)){const st=ymd(parts.s);if(!sc.start||st<sc.start)sc.start=st;}
+    if(parts.a){const [n,dk]=parts.a.split('-');const date=ymd(dk);if(!sc.anchor||date>=sc.anchor.date)sc.anchor={left:parseInt(n,10),date,t:Date.now()};}
+    const last=days.slice().sort().pop();if(!sc.last||last>sc.last)sc.last=last;
+    save();
+    setTimeout(()=>{toast('Šengen: učitano '+days.length+' dana.');$('schLeft').scrollIntoView({behavior:'smooth',block:'center'});},400);
+  }catch(e){toast('Link za Šengen nije ispravan.');}
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+}
+importFromHash();
+
 /* ---------- start ---------- */
 renderOpts();renderAll();startGps();wake();nameMissing();
 document.addEventListener('click',function first(){unlockAudio();document.removeEventListener('click',first);},{once:true});
