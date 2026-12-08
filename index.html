@@ -376,6 +376,7 @@ const ICON={
   rest:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6v13M3 15h18v4M21 15v-2.5A2.5 2.5 0 0 0 18.5 10H11v5"/><circle cx="7" cy="12" r="1.8"/></svg>',
   border:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>'
 };
+const ART12='Izuzetno (čl. 12): do +1 h vožnje da stigneš kući ili u bazu na tjedni odmor, do +2 h na redovni tjedni (45 h) uz pauzu 30 min odmah prije. Razlog upiši rukom najkasnije po dolasku; produženje nadoknadi odmorom do kraja treće sljedeće sedmice.';
 const TYPES={drive:'Vožnja',work:'Ostali rad',avail:'Raspoloživost',rest:'Odmor / pauza'};
 const ORDER=['drive','avail','work','rest'];
 const KEY='vrijeme-voznje-v1';
@@ -472,12 +473,13 @@ function compute(now){
 
   // daily periods: rest >= 11h regular, 9-11h reduced, or split 3h + 9h
   const periods=[];let p={start:S.length?S[0].start:now,drive:0,split3:false};
-  let lastDailyRestEnd=null,lastWeekly=null,inDailyRest=false,reducedSinceWeekly=0;
+  let lastDailyRestEnd=null,lastWeekly=null,inDailyRest=false,reducedSinceWeekly=0;const weeklies=[],rests=[];
   S.forEach((s,i)=>{
     const d=s.end-s.start,isLast=i===S.length-1;
     if(s.type==='rest'&&d>=9*H){
       periods.push({start:p.start,drive:p.drive});
-      if(d>=24*H){lastWeekly={start:s.start,end:s.end,dur:d};reducedSinceWeekly=0;}
+      rests.push({start:s.start,end:s.end,dur:d,cur:isLast});
+      if(d>=24*H){lastWeekly={start:s.start,end:s.end,dur:d,cur:isLast};weeklies.push(lastWeekly);reducedSinceWeekly=0;}
       else if(d<11*H&&!p.split3&&!isLast)reducedSinceWeekly++;
       p={start:s.end,drive:0,split3:false};
       lastDailyRestEnd=s.end; if(isLast)inDailyRest=true;
@@ -499,10 +501,18 @@ function compute(now){
   r.weekLeft=Math.min(56*H-r.week,90*H-r.two);
   r.contLeft=4.5*H-r.cont;r.dayLeft=r.dailyLimit-r.daily;
   r.canDrive=Math.min(r.contLeft,r.dayLeft,r.weekLeft);
-  // weekly rest compensation
-  if(lastWeekly&&lastWeekly.dur<45*H&&!(inDailyRest&&S[S.length-1].start===lastWeekly.start)){
-    r.owed=45*H-lastWeekly.dur;r.owedBy=weekStart(lastWeekly.start)+4*7*D;
-  }
+  r.nextWeekMax=Math.max(0,Math.min(56*H,90*H-r.week));
+  // weekly rests (≥ 24 h); the one still running is not judged yet
+  const done=weeklies.filter(w=>!w.cur);
+  const prevW=done[done.length-1]||null;
+  // čl. 8(6): u dvije uzastopne sedmice dva redovna, ili redovni + skraćeni -> poslije skraćenog ide redovni
+  r.nextWeeklyMustBeRegular=!!(prevW&&prevW.dur<45*H);
+  // nadoknada svakog skraćenog tjednog: u komadu, uz odmor ≥ 9 h, do kraja treće sljedeće sedmice
+  r.owedList=done.filter(w=>w.dur<45*H).map(w=>{
+    const owed=45*H-w.dur,by=weekStart(w.start)+4*7*D;
+    const paid=rests.some(x=>x.start>=w.end&&x.start<by&&!x.cur&&((x.dur>=45*H&&x.dur-45*H>=owed)||(x.dur<24*H&&x.dur-11*H>=owed)));
+    return {start:w.start,owed,by,paid};
+  }).filter(o=>!o.paid&&now<o.by+7*D);
   return r;
 }
 
@@ -732,7 +742,7 @@ $('sayBtn').addEventListener('click',()=>{unlockAudio();sayStatus();});
 const DRZ={HR:'Hrvatska',SI:'Slovenija',AT:'Austrija',DE:'Njemačka',HU:'Mađarska',SK:'Slovačka',CZ:'Češka',PL:'Poljska',IT:'Italija',RS:'Srbija',ME:'Crna Gora',BA:'BiH',CH:'Švicarska',FR:'Francuska',NL:'Holandija',BE:'Belgija',RO:'Rumunija',BG:'Bugarska'};
 const drzNaziv=cc=>DRZ[cc]||cc;
 function isoLocal(t){const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());}
-function dnevnicaJedinica(h){const f=Math.floor(h/24+1e-9),r=h-24*f;return f+(r>12?1:r>8?0.5:0);}
+function dnevnicaJedinica(h){const f=Math.floor(h/24+1e-9),r=h-24*f;return f+(r>12?1:r>=8?0.5:0);}
 function zatvoriTuru(){
   // posljednji izlazak iz BiH i povratak u BiH koji je upravo zabilježen
   const B=state.borders,kraj=B[B.length-1];
@@ -1167,10 +1177,10 @@ function renderLive(){
       v.className='verdict ok';v.textContent='U dnevnom odmoru';
       const d=now-cur.start;
       sub=d<11*H?'Puni odmor 11 h završava '+clock(cur.start+11*H)+(r.reducedLeft>0?' (skraćeni 9 h: '+clock(cur.start+9*H)+').':'.'):'Puni dnevni odmor je ispunjen.';
-      if(d>=24*H&&d<45*H)sub+=' Skraćeni tjedni (24 h) ispunjen, redovni 45 h završava '+clock(cur.start+45*H)+'.';
+      if(d>=24*H&&d<45*H)sub+=(r.nextWeeklyMustBeRegular?' Prethodni tjedni bio je skraćen, pa ovaj mora biti redovni: 45 h završava '+clock(cur.start+45*H)+'.':' Skraćeni tjedni (24 h) ispunjen, redovni 45 h završava '+clock(cur.start+45*H)+'.');
     }else if(r.contLeft<=0){v.className='verdict over';v.textContent='Potrebna je pauza prije daljnje vožnje';}
-    else if(r.dayLeft<=0){v.className='verdict over';v.textContent='Dnevno vrijeme vožnje je iskorišteno';}
-    else if(r.weekLeft<=0){v.className='verdict over';v.textContent='Tjedno vrijeme vožnje je iskorišteno';}
+    else if(r.dayLeft<=0){v.className='verdict over';v.textContent='Dnevno vrijeme vožnje je iskorišteno';sub=ART12;}
+    else if(r.weekLeft<=0){v.className='verdict over';v.textContent='Tjedno vrijeme vožnje je iskorišteno';sub=ART12;}
     else{
       v.className='verdict '+(r.canDrive<=30*M?'near':'ok');
       v.textContent='Smiješ voziti još '+hm(r.canDrive);
@@ -1191,7 +1201,7 @@ function renderLive(){
   setGauge('g-cont',r.cont,4.5*H,hm(r.cont)+' <small>/ 4:30</small>',r.halfBreak?'Prvi dio pauze (15 min) iskorišten, još 30 min za reset.':'Reset nakon pauze 45 min (ili 15 + 30).');
   setGauge('g-day',r.daily,r.dailyLimit,hm(r.daily)+' <small>/ '+(r.dailyLimit===10*H?'10:00':'9:00')+'</small>',r.extLeft>0?'Produljenje na 10 h moguće još '+r.extLeft+'× ovaj tjedan.':'Oba produljenja na 10 h ovaj tjedan su iskorištena.');
   setGauge('g-week',r.week,56*H,hm(r.week)+' <small>/ 56:00</small>','Tjedan od ponedjeljka 00:00.');
-  setGauge('g-two',r.two,90*H,hm(r.two)+' <small>/ 90:00</small>','Prošli tjedan: '+hm(r.prevWeek)+'.');
+  setGauge('g-two',r.two,90*H,hm(r.two)+' <small>/ 90:00</small>','Prošli tjedan: '+hm(r.prevWeek)+'. Sljedeći tjedan najviše '+hm(r.nextWeekMax)+'.');
 
   const rows=[];
   if(r.inDailyRest)rows.push(['Dnevni odmor traje',hm(now-cur.start),'']);
@@ -1207,7 +1217,9 @@ function renderLive(){
   rows.push(['Skraćeni dnevni odmori do tjednog',(3-r.reducedLeft)+' / 3',r.reducedLeft===0?'near':'']);
   if(r.lastWeekly){const w=r.lastWeekly.end+6*D;rows.push(['Tjedni odmor započni do',clock(w),now>w?'over':w-now<D?'near':'']);}
   else rows.push(['Tjedni odmor','zabilježi odmor ≥ 24 h','']);
-  if(r.owed)rows.push(['Nadoknada skraćenog tjednog: '+hm(r.owed)+', uz odmor ≥ 9 h, do',dateTxt(r.owedBy-1),now>r.owedBy?'over':'near']);
+  rows.push(['Sljedeći tjedni odmor',r.nextWeeklyMustBeRegular?'redovni ≥ 45 h':'≥ 24 h (skraćeni dozvoljen)',r.nextWeeklyMustBeRegular?'near':'']);
+  (r.owedList||[]).forEach(o=>rows.push(['Nadoknada skraćenog tjednog od '+dateTxt(o.start)+': '+hm(o.owed)+' u komadu, uz odmor ≥ 9 h, do',dateTxt(o.by-1),now>o.by?'over':'near']));
+  if(!r.inDailyRest&&r.canDrive<=H&&cur&&cur.type==='drive')rows.push(['Čl. 12: do kuće/baze na tjedni odmor','+1 h (ili +2 h uz pauzu 30 min)','']);
   $('deadlines').innerHTML=rows.map(x=>'<div class="dl-row"><span>'+esc(x[0])+'</span><b class="'+x[2]+'">'+esc(x[1])+'</b></div>').join('');
 
   const from=now-D;
