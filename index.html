@@ -149,6 +149,19 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
 .set label.sw small{display:block;color:var(--muted);font-weight:400;font-size:14px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--surface);padding:12px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw;z-index:9}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.sch{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.sch-big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sch-big b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:52px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
+.sch-big span{font-size:17px;font-weight:600}
+.sch .sub{margin-top:6px}
+.sch-in{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.sch-in label{display:block;font-weight:500;font-size:14.5px}
+.sch-in input{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.schask{border:3px solid var(--drive);border-radius:14px;padding:14px;margin-top:12px;background:var(--surface)}
+.schask[hidden]{display:none}
+.schask p{margin:0 0 8px;font-weight:600;font-size:18px}
+.daychips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.daychips button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 9px;font-size:14px;cursor:pointer;font-variant-numeric:tabular-nums}
 .foot{color:var(--muted);font-size:13.5px;margin-top:28px;line-height:1.5}
 @media (prefers-reduced-motion: reduce){.bar i{transition:none}.act:active{transform:none}}
 </style>
@@ -160,6 +173,7 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
     <span class="chip" id="cAuto"><i></i><span>Automatika</span></span>
     <span class="chip" id="cScreen"><i></i><span>Ekran</span></span>
     <span class="chip" id="cNet"><i></i><span>Internet</span></span>
+    <span class="chip" id="cSch"><i></i><span>Šengen</span></span>
   </div>
   <div class="place" id="placeNow"></div>
 
@@ -179,6 +193,11 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
       <button style="--c:var(--avail)" data-pick="avail">Raspoloživost</button>
       <button data-pick="drive">Još vozim</button>
     </div>
+  </div>
+
+  <div class="schask" id="schAsk" hidden>
+    <p>Izlaz iz Šengena. Koliko dana vam je ostalo?</p>
+    <div class="sch-in" style="margin-top:0"><label>Ostalo dana<input id="askLeft" inputmode="numeric" placeholder="npr. 47"></label><div style="display:flex;align-items:end;gap:8px"><button class="btn primary" id="askSave">Spremi</button><button class="btn" id="askLater">Kasnije</button></div></div>
   </div>
 
   <div class="acts" id="acts" role="group" aria-label="Trenutna aktivnost"></div>
@@ -255,6 +274,24 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
   <div class="tb" id="monthTb"></div>
   <div class="row-btns"><button class="btn" id="monthCopy">Kopiraj tabelu</button></div>
 
+  <h2>Šengen: dani boravka (90/180)</h2>
+  <div class="sch">
+    <div class="sch-big"><b id="schLeft">—</b><span id="schLeftLbl">upiši stanje koje ti kaže policija</span></div>
+    <div class="sub" id="schSub"></div>
+    <div class="sch-in">
+      <label>Ostalo dana (od policije)<input id="schNum" inputmode="numeric" placeholder="npr. 47"></label>
+      <label>Na dan<input type="date" id="schDate"></label>
+    </div>
+    <div class="row-btns"><button class="btn primary" id="schSave">Spremi stanje</button></div>
+    <div class="tbh" style="font-weight:600;margin-top:14px">Dani u Šengenu od zadnjeg stanja</div>
+    <div class="daychips" id="schDays"></div>
+    <div class="sch-in">
+      <label>Ručno dodaj dan (ako GPS propusti)<input type="date" id="schAddDate"></label>
+      <div style="display:flex;align-items:end"><button class="btn" id="schAdd">Dodaj dan</button></div>
+    </div>
+    <div class="sub" id="schOwn"></div>
+  </div>
+
   <h2>Postavke</h2>
   <div class="set">
     <label class="sw"><input type="checkbox" id="optAuto"><span>Automatski prepoznaj vožnju i stajanje<small>Kreneš: Vožnja. Staneš 2 min: pita. Bez odgovora 5 min: Pauza od trenutka stajanja.</small></span></label>
@@ -287,7 +324,7 @@ const TYPES={drive:'Vožnja',work:'Ostali rad',avail:'Raspoloživost',rest:'Odmo
 const ORDER=['drive','avail','work','rest'];
 const KEY='vrijeme-voznje-v1';
 
-let state={entries:[],profile:{},days:{},borders:[],km:{},opts:{auto:true,voice:true,wake:true},updatedAt:0};
+let state={entries:[],profile:{},days:{},borders:[],km:{},opts:{auto:true,voice:true,wake:true},sch:{days:{},inside:false,start:null,anchor:null,last:null,ask:false},updatedAt:0};
 let editingId=null;
 
 const $=id=>document.getElementById(id);
@@ -315,6 +352,7 @@ function normalize(p){
   if(p&&Array.isArray(p.borders))s.borders=p.borders; if(p&&p.km)s.km=p.km;
   if(p&&p.opts)Object.assign(s.opts,p.opts); s.updatedAt=(p&&p.updatedAt)||0;
   if(p&&p.lastCC)s.lastCC=p.lastCC;
+  s.sch=Object.assign({days:{},inside:false,start:null,anchor:null,last:null,ask:false},p&&p.sch||{});
   return s;
 }
 try{const r=localStorage.getItem(KEY);if(r)state=normalize(JSON.parse(r));}catch(e){}
@@ -325,6 +363,7 @@ function prune(){
   Object.keys(state.days).forEach(k=>{if(dayStartOf(k)<cutoff)delete state.days[k];});
   Object.keys(state.km).forEach(k=>{if(dayStartOf(k)<cutoff)delete state.km[k];});
   state.borders=state.borders.filter(b=>b.t>=cutoff);
+  const schCut=Date.now()-400*D;Object.keys(state.sch.days).forEach(k=>{if(dayStartOf(k)<schCut)delete state.sch.days[k];});
   const s=sorted();const firstKeep=s.findIndex(e=>e.start>=cutoff);
   if(firstKeep>0)state.entries=s.slice(firstKeep-1);
 }
@@ -534,6 +573,7 @@ async function maybeGeocode(force){
       }
     }
     if(g.cc&&state.lastCC!==g.cc){state.lastCC=g.cc;save();}
+    if(g.cc)schSeen(g.cc,f.t,prevCC);
     // name the newest unnamed entries near here
     let changed=false;
     state.entries.forEach(e=>{if(e.loc&&!e.note&&geoDist(e.loc,f)<1500){e.note=g.name;changed=true;}});
@@ -602,6 +642,66 @@ function sayStatus(){
 }
 $('sayBtn').addEventListener('click',()=>{unlockAudio();sayStatus();});
 
+/* ---------- Schengen 90/180 ---------- */
+const SCH=new Set(['AT','BE','BG','HR','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','CH']);
+function addDays(k,n){const d=new Date(dayStartOf(k));d.setDate(d.getDate()+n);return dateKey(d.getTime());}
+function markSch(k){
+  const sc=state.sch;
+  // phone off while staying inside: fill the days in between
+  if(sc.inside&&sc.last&&sc.last<k){let x=addDays(sc.last,1);let n=0;while(x<k&&n<120){sc.days[x]=1;x=addDays(x,1);n++;}}
+  if(!sc.days[k]){sc.days[k]=1;sc.last=k;save();renderSch();}
+  else if(!sc.last||sc.last<k)sc.last=k;
+}
+function schSeen(cc,t,prevCC){
+  const sc=state.sch,k=dateKey(t),inNow=SCH.has(cc);
+  if(!sc.start)sc.start=k;
+  if(inNow){markSch(k);sc.inside=true;}
+  else if(sc.inside){
+    // left Schengen
+    sc.inside=false;sc.ask=true;save();renderSch();
+    say('Izašli ste iz Šengena. Upišite koliko vam je dana ostalo, kad vam policija kaže.');
+  }else if(prevCC===undefined){sc.inside=false;}
+}
+function schState(){
+  const sc=state.sch,today=dateKey(Date.now());
+  // keep today's day counted while inside even without a fresh fix
+  if(sc.inside&&!sc.days[today])markSch(today);
+  const used=sc.anchor?Object.keys(sc.days).filter(k=>k>sc.anchor.date).sort():[];
+  const left=sc.anchor?sc.anchor.left-used.length:null;
+  // own 90/180 count over the last 180 days, reliable only with 180 days of history
+  const from=addDays(today,-179);
+  const own=Object.keys(sc.days).filter(k=>k>=from&&k<=today).length;
+  const full=sc.start&&sc.start<=from;
+  return {left,used,own,full,today};
+}
+function renderSch(){
+  const sc=state.sch,x=schState();
+  if(x.left===null){$('schLeft').textContent='—';$('schLeftLbl').textContent='upiši stanje koje ti kaže policija';}
+  else{$('schLeft').textContent=x.left;$('schLeftLbl').textContent=x.left===1?'dan ostao u Šengenu':'dana ostalo u Šengenu';
+    $('schLeft').style.color=x.left<=0?'var(--over)':x.left<=10?'var(--near)':'';}
+  let sub='';
+  if(sc.anchor)sub='Zadnje stanje: '+sc.anchor.left+' dana, '+dateTxt(dayStartOf(sc.anchor.date))+new Date(dayStartOf(sc.anchor.date)).getFullYear()+'. Od tada potrošeno '+x.used.length+'. ';
+  sub+=sc.inside?'Sad si u Šengenu, današnji dan se broji.':'Sad si izvan Šengena.';
+  if(x.left!==null&&x.left>0&&sc.inside)sub+=' Bez izlaska, zadnji dozvoljeni dan: '+dateTxt(dayStartOf(addDays(x.today,x.left-(sc.days[x.today]?0:1))))+'.';
+  $('schSub').textContent=sub;
+  $('schDays').innerHTML=x.used.length?x.used.map(k=>'<button data-sday="'+k+'" title="Ukloni dan">'+dateTxt(dayStartOf(k))+' ✕</button>').join(''):'<span class="sub" style="margin:0">Još nema dana od zadnjeg stanja.</span>';
+  $('schOwn').textContent=x.full?'Vlastita evidencija (zadnjih 180 dana): '+x.own+' dana u Šengenu, ostalo '+(90-x.own)+'.':(sc.start?'Vlastita evidencija od '+dateTxt(dayStartOf(sc.start))+'. Od '+dateTxt(dayStartOf(addDays(sc.start,179)))+' aplikacija sama računa 90/180 kao kontrolu.':'');
+  $('schAsk').hidden=!sc.ask;
+  if(!$('schDate').value)$('schDate').value=x.today;
+  $('schDate').max=x.today;$('schAddDate').max=x.today;
+  renderChips();
+}
+function saveAnchor(n,k){
+  n=parseInt(n,10);if(!isFinite(n)||n<0||n>90){toast('Upiši broj od 0 do 90.');return false;}
+  state.sch.anchor={left:n,date:k||dateKey(Date.now()),t:Date.now()};state.sch.ask=false;save();renderSch();
+  toast('Stanje spremljeno: '+n+' dana.');return true;
+}
+$('schSave').addEventListener('click',()=>{if(saveAnchor($('schNum').value,$('schDate').value))$('schNum').value='';});
+$('askSave').addEventListener('click',()=>{if(saveAnchor($('askLeft').value))$('askLeft').value='';});
+$('askLater').addEventListener('click',()=>{state.sch.ask=false;save();renderSch();});
+$('schAdd').addEventListener('click',()=>{const k=$('schAddDate').value;if(!k)return;state.sch.days[k]=1;if(!state.sch.start||k<state.sch.start)state.sch.start=k;save();renderSch();toast('Dan '+dateTxt(dayStartOf(k))+' dodan.');});
+$('schDays').addEventListener('click',e=>{const b=e.target.closest('[data-sday]');if(!b)return;delete state.sch.days[b.dataset.sday];save();renderSch();toast('Dan uklonjen.');});
+
 /* ---------- render ---------- */
 function chip(id,cls,txt){const c=$(id);c.className='chip '+cls;c.querySelector('span').textContent=txt;}
 function renderChips(){
@@ -611,10 +711,14 @@ function renderChips(){
   chip('cAuto',state.opts.auto?'on':'','Automatika '+(state.opts.auto?'uklj.':'isklj.'));
   chip('cScreen',wakeLock?'on':(state.opts.wake?'warn':''),wakeLock?'Ekran upaljen':'Ekran se gasi');
   chip('cNet',navigator.onLine?'on':'warn',navigator.onLine?'Internet':'Bez interneta');
+  const sx=state.sch;let sl=null;
+  if(sx.anchor)sl=sx.anchor.left-Object.keys(sx.days).filter(k=>k>sx.anchor.date).length;
+  chip('cSch',sl===null?'warn':sl<=0?'bad':sl<=10?'warn':'on',sl===null?'Šengen: upiši stanje':'Šengen: ostalo '+sl);
 }
 $('cGps').addEventListener('click',()=>{if(gpsErr)toast(gpsErr);startGps();});
 $('cAuto').addEventListener('click',()=>{$('optAuto').click();});
 $('cScreen').addEventListener('click',()=>{wake();});
+$('cSch').addEventListener('click',()=>{$('schLeft').scrollIntoView({behavior:'smooth',block:'center'});});
 function renderPlace(){$('placeNow').innerHTML=placeCache.name?'📍 <b>'+esc(placeCache.name)+'</b>':(fix?'📍 '+fix.lat.toFixed(4)+', '+fix.lon.toFixed(4):'');}
 function renderSpeed(){const el=document.querySelector('#nowHead .spd');if(el)el.textContent=fix&&Date.now()-fix.t<30e3?Math.round(fix.v*3.6)+' km/h':'';}
 function setGauge(id,used,limit,valHtml,note){
@@ -706,7 +810,7 @@ function renderLog(){
     return '<li><span style="color:'+cssVar(s.type)+'">'+ICON[s.type]+'</span><div class="l-main"><div>'+TYPES[s.type]+(s.auto?' <small style="color:var(--muted)">auto</small>':'')+'</div><div class="l-time">'+clock(s.start)+' – '+(live?'sada':clock(s.end))+'</div>'+locLine(s)+'</div><span class="l-dur" data-live="'+(live?1:0)+'">'+hm(s.end-s.start)+'</span><button class="icon-btn" data-edit="'+s.id+'">Uredi</button></li>';
   }).join(''):'<li class="empty">Još nema zapisa u zadnjih 48 sati.</li>';
 }
-function renderAll(){renderActs();renderLog();renderLive();renderSheet();renderMonth();renderChips();renderPlace();}
+function renderAll(){renderActs();renderLog();renderLive();renderSheet();renderMonth();renderSch();renderChips();renderPlace();}
 
 /* ---------- editor ---------- */
 $('legend').innerHTML=ORDER.map(t=>'<span><i style="background:'+cssVar(t)+'"></i>'+TYPES[t]+'</span>').join('');
@@ -994,7 +1098,7 @@ setInterval(()=>{
   if(live){const c=segs(Date.now()).pop();if(c)live.textContent=hm(Date.now()-c.start);}
   autoDetect();
   if(++tick%15===0)renderChips();
-  if(tick%60===0){if($('editor').hidden)renderLog();renderTotals();renderTb();renderMonth();}
+  if(tick%60===0){if($('editor').hidden)renderLog();renderTotals();renderTb();renderMonth();renderSch();}
 },1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll();wake();startGps();}});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
