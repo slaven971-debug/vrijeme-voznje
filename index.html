@@ -367,7 +367,26 @@ function prune(){
   const s=sorted();const firstKeep=s.findIndex(e=>e.start>=cutoff);
   if(firstKeep>0)state.entries=s.slice(firstKeep-1);
 }
-function save(){prune();state.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function save(){
+  // never overwrite a newer copy written by another open window of this app
+  try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if((o.updatedAt||0)>(state.updatedAt||0))mergeFrom(o);}}catch(e){}
+  prune();state.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
+}
+function mergeFrom(o){
+  const n=normalize(o);
+  // entries: union by id, newer copy wins; Schengen days: union; other fields from the newer copy
+  const byId={};state.entries.forEach(e=>byId[e.id]=e);n.entries.forEach(e=>byId[e.id]=e);
+  const days=Object.assign({},state.sch.days,n.sch.days);
+  const sch=Object.assign({},n.sch,{days});
+  if(state.sch.start&&(!sch.start||state.sch.start<sch.start))sch.start=state.sch.start;
+  const borders=[...state.borders];n.borders.forEach(b=>{if(!borders.some(x=>x.t===b.t))borders.push(b);});
+  state=Object.assign({},n,{entries:Object.values(byId),sch,borders,km:Object.assign({},state.km,n.km)});
+}
+function reloadIfNewer(){
+  try{const r=localStorage.getItem(KEY);if(!r)return;const o=JSON.parse(r);
+    if((o.updatedAt||0)>(state.updatedAt||0)){mergeFrom(o);state.updatedAt=o.updatedAt;if(typeof renderAll==='function'){renderOpts();renderAll();}}}catch(e){}
+}
+window.addEventListener('storage',e=>{if(e.key===KEY)reloadIfNewer();});
 
 /* ---------- model ---------- */
 function sorted(){return [...state.entries].sort((a,b)=>a.start-b.start);}
@@ -1136,7 +1155,8 @@ setInterval(()=>{
   if(++tick%15===0)renderChips();
   if(tick%60===0){if($('editor').hidden)renderLog();renderTotals();renderTb();renderMonth();renderSch();}
 },1000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll();wake();startGps();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){reloadIfNewer();renderAll();wake();startGps();}});
+window.addEventListener('focus',reloadIfNewer);
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
 </script>
