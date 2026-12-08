@@ -546,7 +546,7 @@ $('acts').addEventListener('click',e=>{
 
 /* ---------- GPS & auto detection ---------- */
 let fix=null,prevFix=null,watchId=null,gpsErr='';
-let movingSince=null,stoppedSince=null,prompted=false,dismissed=false,lastGeoTry=0;
+let movingSinceOdo=null,movingSince=null,stoppedSince=null,prompted=false,dismissed=false,lastGeoTry=0;
 const placeCache={name:'',cc:'',lat:0,lon:0,t:0};
 function geoDist(a,b){const R=6371e3,toR=x=>x*Math.PI/180;const dLa=toR(b.lat-a.lat),dLo=toR(b.lon-a.lon);const h=Math.sin(dLa/2)**2+Math.cos(toR(a.lat))*Math.cos(toR(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 function startGps(){
@@ -589,7 +589,7 @@ function autoDetect(){
   const fresh=now-fix.t<60e3;
   if(fresh&&fix.v>=MOVING&&fix.acc<60){
     stoppedSince=null;prompted=false;dismissed=false;
-    if(!movingSince)movingSince=fix.t;
+    if(!movingSince){movingSince=fix.t;movingSinceOdo=state.odo||0;}
     if(curType!=='drive'&&now-movingSince>=45e3){
       setActivity('drive',movingSince,{auto:true});
       say('Vožnja. Smiješ voziti još '+spokenHm(compute(Date.now()).canDrive)+'.');
@@ -651,7 +651,7 @@ async function maybeGeocode(force){
       const lastB=state.borders[state.borders.length-1];
       if(!lastB||lastB.to!==g.cc||f.t-lastB.t>30*M){
         state.borders.push({t:f.t,from:prevCC,to:g.cc,place:g.town?g.town.toUpperCase():g.name,lat:+f.lat.toFixed(5),lon:+f.lon.toFixed(5),odo:Math.round(state.odo||0)});
-        {const on=pnOtvoren();if(on&&(g.cc!=='BA'||prevCC!=='BA')){on.granica=true;if(on.vrsta==='?'){on.vrsta='T';$('pnPitaj').hidden=true;}}}
+        {const on=pnOtvoren();if(on&&(g.cc!=='BA'||prevCC!=='BA')){on.granica=true;if(on.vrsta==='?'){on.vrsta='T';zatvoriLokalniZa(on);$('pnPitaj').hidden=true;}}}
         if(g.cc==='BA')zatvoriTuru();
         save();renderLog();renderSheet();renderTure();
         say('Prelazak granice: '+prevCC+' u '+g.cc+', '+hhmm(f.t)+'.');
@@ -796,14 +796,16 @@ function pnOtvoren(){return pnS().nalozi.find(n=>!n.zatvoren&&n.vrsta!=='L')||nu
 function pnLokalni(){return pnS().nalozi.find(n=>!n.zatvoren&&n.vrsta==='L')||null;}
 function pnOznaka(n){return n.broj+'/'+n.godina;}
 function mjestoSad(){return placeCache.name||(fix?fix.lat.toFixed(4)+', '+fix.lon.toFixed(4):'');}
-function noviBroj(){const c=pnS().cfg,god=new Date().getFullYear();if(c.godina!==god){c.godina=god;c.sljedeci=1;}const b=c.sljedeci;c.sljedeci++;return {broj:b,godina:god};}
+function noviBroj(){const c=pnS().cfg,god=new Date().getFullYear();if(c.godina!==god){c.godina=god;c.sljedeci=1;}let b=c.sljedeci;while(pnS().nalozi.some(n=>n.godina===god&&n.broj===b))b++;c.sljedeci=b+1;return {broj:b,godina:god};}
 function otvoriNalog(vrsta,t0){
   const P=pnS(),{broj,godina}=noviBroj();
-  const n={id:uid(),broj,godina,vrsta,otvoren:t0||Date.now(),km0:odoKm(),mjesto0:mjestoSad(),relacija:'',zatvoren:null,km1:null,mjesto1:'',maxKm:0,granica:false};
+  let k0=odoKm();if(k0!=null&&t0&&movingSince&&movingSinceOdo!=null)k0=Math.round(pnS().odo.km+(movingSinceOdo-pnS().odo.at)/1000);
+  const n={id:uid(),broj,godina,vrsta,otvoren:t0||Date.now(),km0:k0,mjesto0:mjestoSad(),relacija:'',zatvoren:null,km1:null,mjesto1:'',maxKm:0,granica:false};
   P.nalozi.push(n);save();renderPN();
   say((vrsta==='L'?'Otvoren lokalni putni nalog ':'Otvoren putni nalog ')+broj+'.');
   return n;
 }
+function zatvoriLokalniZa(T){const L=pnLokalni();if(L&&L.otvoren<T.otvoren){L.zatvoren=T.otvoren;L.km1=T.km0;L.mjesto1=T.mjesto0;L.razlog='nova tura';}}
 function zatvoriNalog(n,t1,razlog){
   if(!n||n.zatvoren)return;
   n.zatvoren=t1||Date.now();n.km1=odoKm();n.mjesto1=mjestoSad();n.razlog=razlog||'';
@@ -820,15 +822,16 @@ function pnPolazak(t0){
   const sBaze=naBazi(fix),zadnji=[...P.nalozi].filter(n=>n.zatvoren&&n.vrsta==='T').sort((a,b)=>b.zatvoren-a.zatvoren)[0];
   const nastavakVanBaze=zadnji&&!naBazi(fix)&&zadnji.razlog==='kraj ture'&&Date.now()-zadnji.zatvoren<3*D;
   const n=otvoriNalog(nastavakVanBaze?'T':'?',t0);
+  if(n.vrsta==='T')zatvoriLokalniZa(n);
   if(n.vrsta==='?'){$('pnPitaj').hidden=false;say('Tura ili lokalna vožnja?');}
 }
 function pnNaFix(){
   const n=pnOtvoren();if(!n||!fix)return;
   const d=odBaze(fix);if(d!=null&&d>n.maxKm)n.maxKm=Math.round(d);
-  if(n.vrsta==='?'&&(n.granica||n.maxKm>pnS().cfg.daleko)){n.vrsta='T';$('pnPitaj').hidden=true;save();renderPN();say('Putni nalog '+n.broj+' je tura.');}
+  if(n.vrsta==='?'&&(n.granica||n.maxKm>pnS().cfg.daleko)){n.vrsta='T';zatvoriLokalniZa(n);$('pnPitaj').hidden=true;save();renderPN();say('Putni nalog '+n.broj+' je tura.');}
 }
 // stajanje: povratak u bazu, kraj ture van baze, pumpa
-let pnStopObradjen=null;
+const pnStopFlag={};const pnFlag=(k,since)=>{const key=k+since;if(pnStopFlag[key])return false;pnStopFlag[key]=1;return true;};
 function pnStajanje(since){
   const n=pnOtvoren();const st=Date.now()-since;
   if(n&&naBazi(fix)&&st>=5*M){
@@ -841,16 +844,16 @@ function pnStajanje(since){
     }else{
       // baza je i kuća: tura se NE zatvara sama čim kamion stane.
       // Pita se jednom poslije 10 min; sama se zatvara samo ako je kamion bio van BiH i stoji u bazi 3 h.
-      if(st>=10*M&&pnStopObradjen!=='b'+since){pnStopObradjen='b'+since;
+      if(st>=10*M&&pnFlag('b',since)){
         $('pnKrajTxt').textContent='U bazi ste. Je li tura '+n.broj+' završena?';$('pnKraj').hidden=false;say('U bazi ste. Je li tura završena?');}
       if(n.granica&&st>=3*H&&!(n.nastavak&&n.nastavak>=since))zatvoriNalog(n,since,'baza');
     }
     return;
   }
-  if(n&&n.vrsta==='T'&&n.granica&&state.lastCC==='BA'&&!naBazi(fix)&&st>=60*M&&pnStopObradjen!==since){
-    pnStopObradjen=since;$('pnKrajTxt').textContent='Stojite u BiH van baze. Je li tura završena ovdje?';$('pnKraj').hidden=false;say('Je li tura završena ovdje?');
+  if(n&&n.vrsta==='T'&&n.granica&&state.lastCC==='BA'&&!naBazi(fix)&&st>=60*M&&pnFlag('k',since)){
+    $('pnKrajTxt').textContent='Stojite u BiH van baze. Je li tura završena ovdje?';$('pnKraj').hidden=false;say('Je li tura završena ovdje?');
   }
-  if(st>=60e3&&pnStopObradjen!=='f'+since){pnStopObradjen='f'+since;provjeriPumpu();}
+  if(st>=60e3&&pnFlag('f',since))provjeriPumpu();
 }
 async function provjeriPumpu(){
   if(!fix||!navigator.onLine)return;
@@ -1050,7 +1053,7 @@ $('pnBrojiloBtn').addEventListener('click',()=>{const v=pnum($('pnBrojilo').valu
 $('pnKrajBtn').addEventListener('click',()=>{const n=pnOtvoren();if(n){if(n.vrsta==='?')n.vrsta='T';zatvoriNalog(n,Date.now(),'kraj ture');}});
 $('pnKrajDa').addEventListener('click',()=>{$('pnKraj').hidden=true;const n=pnOtvoren();if(n)zatvoriNalog(n,stoppedSince||Date.now(),'kraj ture');});
 $('pnKrajNe').addEventListener('click',()=>{$('pnKraj').hidden=true;const n=pnOtvoren();if(n){n.nastavak=Date.now();save();}});
-$('pnTura').addEventListener('click',()=>{const n=pnOtvoren();if(n){n.vrsta='T';$('pnPitaj').hidden=true;save();renderPN();}});
+$('pnTura').addEventListener('click',()=>{const n=pnOtvoren();if(n){n.vrsta='T';zatvoriLokalniZa(n);$('pnPitaj').hidden=true;save();renderPN();}});
 $('pnLokal').addEventListener('click',()=>{$('pnPitaj').hidden=true;toast('Lokalna vožnja – pripojiće se lokalnom nalogu po povratku u bazu.');});
 $('pnPoslati').addEventListener('click',()=>{if(state.pnNovi)posaljiNalog(state.pnNovi);});
 $('pnKasnije').addEventListener('click',()=>{state.pnNovi=null;save();renderPN();});
@@ -1548,7 +1551,7 @@ setInterval(()=>{
   if(live){const c=segs(Date.now()).pop();if(c)live.textContent=hm(Date.now()-c.start);}
   autoDetect();
   if(++tick%15===0)renderChips();
-  if(tick%60===0){if($('editor').hidden)renderLog();renderTotals();renderTb();renderMonth();renderSch();}
+  if(tick%60===0){if($('editor').hidden)renderLog();renderTotals();renderTb();renderMonth();renderSch();renderPN();}
 },1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){reloadIfNewer();renderAll();wake();startGps();}});
 window.addEventListener('focus',reloadIfNewer);
