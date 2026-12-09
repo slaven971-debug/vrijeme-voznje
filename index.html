@@ -465,7 +465,8 @@ function segs(now){
   return e.map((x,i)=>({id:x.id,type:x.type,start:x.start,loc:x.loc,note:x.note,auto:x.auto,end:i<e.length-1?e[i+1].start:now})).filter(s=>s.end>s.start);
 }
 function compute(now){
-  const S=segs(now);
+  // uzastopni zapisi iste vrste (npr. dva Odmora) računaju se kao jedan neprekinut period
+  const S=segs(now).reduce((A,x)=>{const l=A[A.length-1];if(l&&l.type===x.type&&l.end===x.start)l.end=x.end;else A.push({...x});return A;},[]);
   const r={S,cur:S[S.length-1]||null};
   // continuous driving: break 45 min, or 15 then 30
   let cont=0,half=false;
