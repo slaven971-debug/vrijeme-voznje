@@ -200,8 +200,8 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
     <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnTura">Tura</button><button class="btn" id="pnLokal">Lokalno</button></div>
   </div>
   <div class="schask" id="pnVan" hidden>
-    <p id="pnVanTxt">Otvoren putni nalog kao tura. Ne morate ništa dirati; ako je lokalna vožnja, dodirnite Lokalno.</p>
-    <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnVanTura">U redu</button><button class="btn" id="pnVanLokal">Lokalno</button><button class="btn" id="pnVanNe">Nisam s kamionom</button></div>
+    <p id="pnVanTxt">Otvoren putni nalog. Nova međunarodna tura ili lokalna vožnja (servis, gorivo, pranje)?</p>
+    <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnVanTura">Tura</button><button class="btn" id="pnVanLokal">Lokalno</button><button class="btn" id="pnVanNe">Nisam s kamionom</button></div>
   </div>
   <div class="schask" id="pnKraj" hidden>
     <p id="pnKrajTxt">Je li tura završena?</p>
@@ -769,6 +769,9 @@ $('micBtn').addEventListener('click',()=>{
   rec.onresult=ev=>{
     const r0=ev.results[0],alts=Array.from({length:r0.length},(_,i)=>r0[i].transcript.toLowerCase());
     const txt=alts.join(' | ');
+    // putni nalog: „nova tura“, „otvaram turu“, „međunarodna“ / „lokalno“, „servis“
+    if(/lokal|servis|praon|pranje/.test(txt)){const n=pnPostaviVrstu('L');say('Lokalna vožnja, putni nalog '+n.broj+'.',true);return;}
+    if(/(^|[^a-zčćšđž])tur(a|u|e|i|om)?([^a-zčćšđž]|$)|međunarod|medjunarod|medunarod/.test(txt)&&!/kraj|završ|zavrs/.test(txt)){const n=pnPostaviVrstu('T');say('Tura, putni nalog '+n.broj+'.',true);return;}
     let t=null;
     if(/pauz|odmor|spava|stao|stajem/.test(txt))t='rest';
     else if(/raspolo|čeka|ceka/.test(txt))t='avail';
@@ -911,12 +914,21 @@ function pnVanBaze(){
   if(!pnOtvoren()){
     const cur=sorted().pop(),t0=cur&&cur.type==='drive'?cur.start:Date.now();
     const n=otvoriNalog('T',t0);zatvoriLokalniZa(n);n.auto=true;P.vanPitaj=n.id;
+    say('Otvoren putni nalog '+n.broj+'. Nova tura ili lokalna vožnja?');
   }
   save();renderPN();
 }
+// Tura / Lokalno: dugmad i glasovna komanda; ako nalog nije otvoren, otvori ga
+function pnPostaviVrstu(vrsta){
+  const P=pnS();let n=pnOtvoren();
+  if(!n){const cur=sorted().pop(),t0=cur&&cur.type==='drive'?cur.start:Date.now();n=otvoriNalog(vrsta==='T'?'T':'?',t0);}
+  if(vrsta==='T'){n.vrsta='T';delete n.odgovor;zatvoriLokalniZa(n);}else{n.vrsta='?';n.odgovor='L';}
+  P.vanPitaj=false;$('pnPitaj').hidden=true;save();renderPN();
+  return n;
+}
 function pnVanOdgovor(vrsta){
   const P=pnS(),n=P.nalozi.find(x=>x.id===P.vanPitaj&&!x.zatvoren);P.vanPitaj=false;
-  if(n&&vrsta==='L'){n.vrsta='?';n.odgovor='L';}       // lokalno: pripaja se lokalnom nalogu po povratku u bazu
+  if(vrsta){pnPostaviVrstu(vrsta);return;}             // lokalno: pripaja se lokalnom nalogu po povratku u bazu
   if(n&&vrsta===null){P.nalozi=P.nalozi.filter(x=>x.id!==n.id);if(P.cfg.sljedeci===n.broj+1)P.cfg.sljedeci--;}
   save();renderPN();
 }
@@ -1128,7 +1140,7 @@ function renderPN(){
   $('pnKrajBtn').hidden=!n;
   $('pnPitaj').hidden=!(n&&n.vrsta==='?'&&!n.odgovor);
   const van=P.vanPitaj&&P.nalozi.find(x=>x.id===P.vanPitaj&&!x.zatvoren);
-  $('pnVan').hidden=!van;if(van)$('pnVanTxt').textContent='Otvoren putni nalog '+pnOznaka(van)+' kao tura'+(van.km0!=null?', početni km '+van.km0:'')+'. Ne morate ništa dirati. Broj i km se mogu ispraviti kasnije (dugme Km).';
+  $('pnVan').hidden=!van;if(van)$('pnVanTxt').textContent='Otvoren putni nalog '+pnOznaka(van)+(van.km0!=null?', početni km '+van.km0:'')+'. Nova međunarodna tura ili lokalna vožnja (servis, gorivo, pranje)? Može i glasom: „tura“ ili „lokalno“.';
   const nosl=(state.slipovi||[]).filter(s=>!s.poslano);
   $('slipNeposlani').hidden=!nosl.length;$('slipNeposlani').textContent='Pošalji slipove ('+nosl.length+')';
   const lst=[...P.nalozi].sort((a,b)=>b.otvoren-a.otvoren).slice(0,15);
@@ -1187,8 +1199,8 @@ $('pnVanLokal').addEventListener('click',()=>pnVanOdgovor('L'));
 $('pnVanNe').addEventListener('click',()=>pnVanOdgovor(null));
 $('pnKrajDa').addEventListener('click',()=>{$('pnKraj').hidden=true;const n=pnOtvoren();if(n)zatvoriNalog(n,stoppedSince||Date.now(),'kraj ture');});
 $('pnKrajNe').addEventListener('click',()=>{$('pnKraj').hidden=true;const n=pnOtvoren();if(n){n.nastavak=Date.now();save();}});
-$('pnTura').addEventListener('click',()=>{const n=pnOtvoren();if(n){n.vrsta='T';zatvoriLokalniZa(n);$('pnPitaj').hidden=true;save();renderPN();}});
-$('pnLokal').addEventListener('click',()=>{$('pnPitaj').hidden=true;const n=pnOtvoren();if(n){n.odgovor='L';save();}toast('Lokalna vožnja – pripojiće se lokalnom nalogu po povratku u bazu.');});
+$('pnTura').addEventListener('click',()=>pnPostaviVrstu('T'));
+$('pnLokal').addEventListener('click',()=>{pnPostaviVrstu('L');toast('Lokalna vožnja – pripojiće se lokalnom nalogu po povratku u bazu.');});
 $('pnPoslati').addEventListener('click',()=>{if(state.pnNovi)posaljiNalog(state.pnNovi);});
 $('pnKasnije').addEventListener('click',()=>{state.pnNovi=null;save();renderPN();});
 $('slipNeposlani').addEventListener('click',()=>posaljiSlipove((state.slipovi||[]).filter(s=>!s.poslano)));
