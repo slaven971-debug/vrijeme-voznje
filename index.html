@@ -649,7 +649,12 @@ function autoDetect(){
     try{pnStajanje(stoppedSince);}catch(e){}
     if(curType==='drive'&&!dismissed){
       const st=now-stoppedSince;
-      if(st>=5*M){
+      // kod kuće (baza) dok je tura otvorena: Odmor od trenutka stajanja, bez pitanja; traje do ponovnog polaska, tura ostaje otvorena
+      let kuca=false;try{kuca=naBazi(fix)&&!!pnOtvoren();}catch(e){}
+      if(kuca&&st>=60e3){
+        setActivity('rest',Math.max(stoppedSince,cur.start+60e3),{auto:true});
+        say('Kod kuće. Upisan odmor od '+hhmm(stoppedSince)+'.');
+      }else if(st>=5*M){
         setActivity('rest',Math.max(stoppedSince,cur.start+60e3),{auto:true});
         say('Upisana pauza od '+hhmm(stoppedSince)+'.');
       }else if(st>=2*M&&!prompted){prompted=true;showPrompt();}
@@ -1701,7 +1706,7 @@ function makeDoc(lib,pdf,fonts){
     splitTextToSize(t,w){const out=[];let line='';String(t).split(/\s+/).forEach(word=>{const c=line?line+' '+word:word;if(line&&wmm(c)>w){out.push(line);line=word;}else line=c;});if(line)out.push(line);return out;}
   };
 }
-function download(blob,filename){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);}
+function download(blob,filename){if(window.VVNative)return window.VVNative.download(blob,filename);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);}
 function msg(id,text,kind){const el=$(id);el.textContent=text;el.className='msg'+(kind?' '+kind:'');}
 async function makePdf(keys,filename,btn){
   const label=btn.textContent;btn.disabled=true;btn.textContent='Pripremam PDF…';msg('pdfStatus','');
@@ -1743,7 +1748,9 @@ $('impIn').addEventListener('change',async e=>{
       save();renderAll();msg('setMsg','Šengen: uvezeno '+Object.keys(raw.sch.days).length+' dana.','ok');
     }else{
       const p=normalize(raw);if(!p.entries.length&&!p.profile.name)throw new Error();
-      state=p;save();renderOpts();renderAll();msg('setMsg','Uvezeno: '+p.entries.length+' zapisa.','ok');
+      if(state.entries.length&&!confirm('Uvoz zamjenjuje sve podatke u aplikaciji podacima iz kopije ('+p.entries.length+' zapisa). Nastaviti?')){e.target.value='';return;}
+      // kopija je starija od podataka u telefonu: bez ovoga save() vrati stare podatke preko uvezenih
+      p.updatedAt=Date.now();state=p;save();renderOpts();renderAll();msg('setMsg','Uvezeno: '+p.entries.length+' zapisa.','ok');
     }}
   catch(_){msg('setMsg','Ovo nije ispravna kopija podataka.','bad');}
   e.target.value='';

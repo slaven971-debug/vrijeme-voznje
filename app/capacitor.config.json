@@ -1,0 +1,16 @@
+{
+  "appId": "ba.vrijemevoznje.app",
+  "appName": "Vrijeme vožnje",
+  "webDir": "www",
+  "android": {
+    "useLegacyBridge": true,
+    "webContentsDebuggingEnabled": true,
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_vv",
+      "iconColor": "#F5B800"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Vrijeme vožnje</string>
+    <string name="title_activity_main">Vrijeme vožnje</string>
+    <string name="package_name">ba.vrijemevoznje.app</string>
+    <string name="custom_url_scheme">ba.vrijemevoznje.app</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Praćenje vožnje (GPS)</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_stat_vv</string>
+    <string name="capacitor_background_geolocation_notification_color">#1F4E9A</string>
+</resources>
