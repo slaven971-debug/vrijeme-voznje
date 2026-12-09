@@ -199,6 +199,10 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
     <p>Kamion je krenuo. Tura ili lokalna vožnja (servis, gorivo, pranje)?</p>
     <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnTura">Tura</button><button class="btn" id="pnLokal">Lokalno</button></div>
   </div>
+  <div class="schask" id="pnStatus" hidden>
+    <p id="pnStatusTxt">Otvoren putni nalog.</p>
+    <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnStatusPdf">Pregled naloga (PDF)</button></div>
+  </div>
   <div class="schask" id="pnVan" hidden>
     <p id="pnVanTxt">Otvoren putni nalog. Nova međunarodna tura ili lokalna vožnja (servis, gorivo, pranje)?</p>
     <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnVanTura">Tura</button><button class="btn" id="pnVanLokal">Lokalno</button><button class="btn" id="pnVanNe">Nisam s kamionom</button></div>
@@ -1138,6 +1142,8 @@ function renderPN(){
   const opisN=x=>'<b>PN '+pnOznaka(x)+'</b> · '+(x.vrsta==='T'?'tura':x.vrsta==='L'?'lokalni':'tura ili lokalno?')+' · od '+dateTxt(x.otvoren)+' '+hhmm(x.otvoren)+(x.km0!=null?' · km '+x.km0:'');
   $('pnTrenutni').innerHTML=(n?opisN(n):'Nema otvorene ture.')+(L?'<br><span class="sub">'+opisN(L)+'</span>':'')+'<br><span class="sub">Brojilo sada: '+(km!=null?km+' km':'nije upisano')+(P.cfg.baza?'':' · <b>baza nije postavljena</b>')+'</span>';
   $('pnKrajBtn').hidden=!n;
+  const akt=n||L;$('pnStatus').hidden=!akt;
+  if(akt)$('pnStatusTxt').innerHTML=opisN(akt)+(akt.relacija?' · '+esc(akt.relacija):'');
   $('pnPitaj').hidden=!(n&&n.vrsta==='?'&&!n.odgovor);
   const van=P.vanPitaj&&P.nalozi.find(x=>x.id===P.vanPitaj&&!x.zatvoren);
   $('pnVan').hidden=!van;if(van)$('pnVanTxt').textContent='Otvoren putni nalog '+pnOznaka(van)+(van.km0!=null?', početni km '+van.km0:'')+'. Nova međunarodna tura ili lokalna vožnja (servis, gorivo, pranje)? Može i glasom: „tura“ ili „lokalno“.';
@@ -1194,6 +1200,11 @@ $('pnKmSpremi').addEventListener('click',()=>{
   toast('Km spremljeni'+(n.km1!=null?': '+(n.km1-n.km0)+' km.':'.'));
 });
 $('pnKrajBtn').addEventListener('click',()=>{const n=pnOtvoren();if(n){if(n.vrsta==='?')n.vrsta='T';zatvoriNalog(n,Date.now(),'kraj ture');}});
+$('pnStatusPdf').addEventListener('click',async()=>{
+  const n=pnOtvoren()||pnLokalni();if(!n)return;const b=$('pnStatusPdf');b.disabled=true;
+  try{download(await pnPdf(n),'PN_'+n.broj+'-'+n.godina+'.pdf');toast('PDF naloga je u Preuzimanjima.');}catch(err){toast(err.message||'Greška.');}
+  b.disabled=false;
+});
 $('pnVanTura').addEventListener('click',()=>pnVanOdgovor('T'));
 $('pnVanLokal').addEventListener('click',()=>pnVanOdgovor('L'));
 $('pnVanNe').addEventListener('click',()=>pnVanOdgovor(null));
