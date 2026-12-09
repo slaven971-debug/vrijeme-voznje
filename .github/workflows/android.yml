@@ -1,0 +1,132 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['index.html', 'app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 'Test na emulatoru (lažni GPS, zaključan ekran)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.ver.outputs.build }}
+      signed: ${{ steps.key.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - id: ver
+        run: echo "build=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+      - name: Web dio + Capacitor sync
+        working-directory: app
+        env:
+          VV_BUILD: ${{ steps.ver.outputs.build }}
+        run: |
+          npm ci
+          npm run www
+          npx cap sync android
+      - name: Ključ za potpis
+        id: key
+        env:
+          KS: ${{ secrets.VV_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/vv.jks"
+            echo "VV_KEYSTORE=$RUNNER_TEMP/vv.jks" >> "$GITHUB_ENV"
+            echo "VV_KEYSTORE_PASSWORD=vrijemevoznje" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Nema VV_KEYSTORE_B64: APK se potpisuje privremenim ključem (samo za test)."
+          fi
+      - name: Gradnja APK
+        working-directory: app/android
+        env:
+          VV_BUILD: ${{ steps.ver.outputs.build }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$VV_KEYSTORE" ]; then
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../../vrijeme-voznje.apk
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../../vrijeme-voznje.apk
+          fi
+          ls -la ../../vrijeme-voznje.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vrijeme-voznje-apk
+          path: vrijeme-voznje.apk
+
+  test:
+    needs: build
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch' && inputs.test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: vrijeme-voznje-apk
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator (Android 14, Google APIs) i test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash app/test/emu-run.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-test
+          path: emu-out
+
+  release:
+    needs: build
+    # objava samo s glavne grane i samo s trajnim ključem (da se nova verzija instalira preko stare)
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vrijeme-voznje-apk
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ needs.build.outputs.build }}
+        run: |
+          gh release create "apk-$BUILD" vrijeme-voznje.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Vrijeme vožnje – Android $BUILD" \
+            --notes "Instalacija: otvori ovaj link na telefonu, preuzmi vrijeme-voznje.apk i instaliraj (dozvoli instalaciju iz preglednika). Nova verzija se instalira preko stare; podaci ostaju." \
+            --latest
