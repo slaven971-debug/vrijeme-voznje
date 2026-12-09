@@ -229,8 +229,11 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
       <label>Valuta<select id="slipVal" style="display:block;width:100%;margin-top:4px;padding:10px;font:inherit;font-size:17px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><option>KM</option><option>EUR</option><option>HUF</option><option>CZK</option><option>PLN</option><option>RSD</option></select></label>
       <label>Litre (gorivo)<input id="slipLit" inputmode="decimal"></label>
       <label>Broj računa<input id="slipBroj"></label>
-      <label>Pumpa / trgovac<input id="slipTrg" class="upper"></label>
+      <label>Pumpa / trgovac<input id="slipTrg" class="upper" list="slipTrgL"></label><datalist id="slipTrgL"></datalist>
+      <label>Mjesto<input id="slipMj"></label>
+      <label>Datum i vrijeme računa<input id="slipDt" type="datetime-local"></label>
     </div>
+    <details class="sub"><summary>Pročitani tekst</summary><pre id="slipTxt" style="white-space:pre-wrap;font-size:12px;max-height:200px;overflow:auto"></pre></details>
     <div class="row-btns"><button class="btn primary" id="slipSpremi">Spremi uz nalog</button><button class="btn" id="slipOdustani">Odustani</button></div>
   </div>
   <div class="schask" id="turaCard" hidden>
@@ -1035,7 +1038,7 @@ async function pnPdf(n){
   const sl=(state.slipovi||[]).filter(s=>s.pn===n.id&&s.kat==='gorivo');
   let ul=0,ui=0;
   for(let r=0;r<Math.max(8,sl.length);r++){y+=7;x=15;const s=sl[r];
-    const v=s?[dateTxt(s.t),s.mjesto||'',s.km!=null?String(s.km):'',s.litre?String(s.litre).replace('.',','):'',s.iznos?s.iznos.toFixed(2).replace('.',',')+' '+(s.valuta||''):'',s.broj||'',s.trgovac||'']:[];
+    const v=s?[dateTxt(s.racunT||s.t),s.mjesto||'',s.km!=null?String(s.km):'',s.litre?String(s.litre).replace('.',','):'',s.iznos?s.iznos.toFixed(2).replace('.',',')+' '+(s.valuta||''):'',s.broj||'',s.trgovac||'']:[];
     gw.forEach((w,i)=>{Rc(x,y,w,7);if(v[i])T(String(v[i]).slice(0,26),x+1,y+5,7);x+=w;});
     if(s){ul+=+s.litre||0;}}
   y+=7;T('UKUPNO dizel: '+String(Math.round(ul*100)/100).replace('.',',')+' l'+(n.km0!=null&&n.km1!=null&&n.km1>n.km0&&ul?'   ·   prosjek '+(ul/(n.km1-n.km0)*100).toFixed(1).replace('.',',')+' l/100 km':''),15,y+6,8,B);
@@ -1068,21 +1071,100 @@ async function smanji(file){
   return await new Promise(r=>cv.toBlob(r,'image/jpeg',0.8));
 }
 let ocrLib=null;
-async function procitajSlip(blob){
+// slika za OCR: original, veća rezolucija, sivo, rastegnut kontrast (1–99 %)
+// vrh=true: samo gornjih 40 % (zaglavlje: pumpa, mjesto), uvećano na 3000 px širine
+async function zaOcr(file,vrh){
+  const img=await createImageBitmap(file);const sh=vrh?Math.round(img.height*0.4):img.height;
+  const k=vrh?Math.min(1.5,3000/img.width):Math.min(1,2400/Math.max(img.width,img.height));
+  const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(sh*k);
+  const c=cv.getContext('2d');c.drawImage(img,0,0,img.width,sh,0,0,cv.width,cv.height);
+  const d=c.getImageData(0,0,cv.width,cv.height),p=d.data,h=new Uint32Array(256),g=new Uint8Array(p.length/4);
+  for(let i=0,j=0;i<p.length;i+=4,j++){const v=(p[i]*299+p[i+1]*587+p[i+2]*114)/1000|0;g[j]=v;h[v]++;}
+  const n=g.length;let lo=0,hi=255,s=0;for(;lo<255&&(s+=h[lo])<n*0.01;lo++);s=0;for(;hi>0&&(s+=h[hi])<n*0.01;hi--);
+  const r=hi>lo?255/(hi-lo):1;
+  for(let i=0,j=0;i<p.length;i+=4,j++){const v=Math.max(0,Math.min(255,(g[j]-lo)*r));p[i]=p[i+1]=p[i+2]=v;}
+  c.putImageData(d,0,0);return await new Promise(ok=>cv.toBlob(ok,'image/png'));
+}
+/*PARSER-START*/
+// Čitanje teksta sa slipa/računa (OCR) → polja. Provjera: litre × cijena ≈ iznos.
+function parsirajSlip(t){
+  const out={};const L=t.split(/\r?\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const br=s=>{s=String(s).replace(/\s/g,'');if(/^\d{1,3}([.,]\d{3})+[.,]\d{1,2}$/.test(s))s=s.replace(/[.,](?=\d{3}[.,])/g,'');return parseFloat(s.replace(',','.'));};
+  const NUM=/\d{1,3}(?:[.,]\d{3})*[.,]\d{1,4}|\d+/g;
+  // iznos: red s ključnom riječi, zadnji broj s 2 decimale u tom redu (ili sljedećem)
+  const KW=[/za\s*naplatu|za\s*uplatu|za\s*platiti|za\s*pla[cč]ilo|zu\s*zahlen|do\s*zap[lł]aty|fizetend|k\s*[uú]hrad[eě]|total\s*(eur|km|due)?|ukupno|summe|gesamt|skupaj|razem|celkem|[oö]sszesen/i,/iznos\s*(sa|s)\s*pdv|betrag|iznos/i];
+  const bezDat=s=>s.replace(/\b\d{1,4}[.\-\/]\d{1,2}[.\-\/]\s?\d{2,4}\b/g,' ').replace(/\b\d{1,2}:\d{2}(:\d{2})?\b/g,' ');
+  const cijeli=s=>[...bezDat(s).matchAll(/(\d{1,3}(?:[ .]\d{3})+|\d{3,7})(?![\d.,])/g)].map(m=>+m[1].replace(/[ .]/g,'')).filter(x=>x>0);
+  const dec2=s=>[...bezDat(s).matchAll(/(\d{1,3}(?:[.,\s]\d{3})*[.,]\d{2})(?!\d)/g)].map(m=>br(m[1])).filter(x=>x>0&&x<100000);
+  for(const re of KW){if(out.iznos)break;
+    for(let i=L.length-1;i>=0;i--){if(!re.test(L[i]))continue;const z=L[i].slice(L[i].search(re));const v=dec2(z);const w=v.length?v:dec2(L[i+1]||'').length?dec2(L[i+1]):cijeli(z);if(w.length){out.iznos=w[w.length-1];break;}}}
+  if(!out.iznos){const v=dec2(t).filter(x=>x<20000);if(v.length)out.iznos=Math.max(...v);}
+  // litre: broj uz „l/lit/ltr“, ili „količina“, ili par litre × cijena = iznos
+  const lv=x=>x>=1&&x<=1500;
+  let m=t.match(/(\d{1,4}[.,]\d{1,3})\s*(?:l|lit|ltr|litara|liter|litre|ltrs?)\b/i)||t.match(/(?:lit|ltr|l)\.?\s+(\d{1,4}[.,]\d{1,3})(?!\d)/i)||t.match(/(?:kol(?:i[cč]ina)?|qty|menge|koli[cč]ina|mno[zž]stv)[^\d\n]{0,15}(\d{1,4}[.,]\d{1,3})/i);
+  if(m&&lv(br(m[1])))out.litre=br(m[1]);
+  if(out.iznos){
+    const tok=l=>(l.match(NUM)||[]).map(s=>{const v=[];if(/[.,]/.test(s))v.push(br(s));else{const n=+s;v.push(n);if(s.length>=3)for(let k=1;k<=4&&k<s.length;k++)v.push(n/10**k);}return v;});
+    const ok=(a,b)=>Math.abs(a*b-out.iznos)<=Math.max(0.02,out.iznos*0.003);
+    const par=[];
+    L.forEach(l=>{const ts=tok(l);const lit=/\b(l|lit|ltr|litara|liter|diesel|dizel|eurodi[ez]el|nafta|benzin|bmb|super|adblue|gorivo|kraftstoff|g[aá]zolaj|olej)\b/i.test(l);
+      for(let a=0;a<ts.length;a++)for(let b=0;b<ts.length;b++){if(a===b)continue;
+        for(const x of ts[a])for(const y of ts[b])if(x>=2&&x<=1500&&y>=0.3&&y<out.iznos*0.9&&x<out.iznos*0.99&&ok(x,y))par.push({x,y,sc:(lit?2:0)+(a<b?1:0)+(ts[a].indexOf(x)===0?1:0)+(y<=6?1:0)});}});
+    const isti=out.litre!=null&&par.find(q=>Math.abs(q.x-out.litre)<0.005);
+    if(isti)out.cijena=isti.y;
+    else if(par.length){par.sort((a,b)=>b.sc-a.sc);out.litre=Math.round(par[0].x*100)/100;out.cijena=par[0].y;}
+  }
+  // valuta
+  const cnt=re=>(t.match(re)||[]).length;
+  const val=[['KM',/\bKM\b|\(KM\)|\bBAM\b|K\.?M\./g],['EUR',/€|\bEUR\b|\bEuro\b/gi],['HUF',/\bHUF\b|\bFt\b/g],['CZK',/\bCZK\b|K[cč]\b/g],['PLN',/\bPLN\b|z[lł]\b/g],['RSD',/\bRSD\b|\bdin\b|дин/gi],['CHF',/\bCHF\b/g],['RON',/\bRON\b|\blei\b/gi]].map(([k,re])=>[k,cnt(re)]).sort((a,b)=>b[1]-a[1]);
+  if(val[0][1])out.valuta=val[0][0];
+  // broj računa
+  m=t.match(/(?:bf|ra[cč]un|racun|rn|fiskalni\s*ra[cč]un|beleg|rechnung|bon|ra[cč]un\s*[šs]t)\.?\s*(?:br\.?|broj|nr\.?|no\.?|št\.?)?\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/]{2,})/i)||t.match(/\b(?:br\.|broj|nr\.?|no\.)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/]{3,})/i);
+  if(m&&/\d/.test(m[1]))out.broj=m[1];
+  // datum i vrijeme
+  let d=null;const dm=[...t.matchAll(/\b(\d{1,2})[.\-\/](\d{1,2})[.\-\/]\s?(20\d{2}|\d{2})\b/g)].map(x=>({d:+x[1],m:+x[2],y:+(x[3].length===2?'20'+x[3]:x[3])}));
+  const im=[...t.matchAll(/\b(20\d{2})[.\-\/](\d{1,2})[.\-\/](\d{1,2})\b/g)].map(x=>({d:+x[3],m:+x[2],y:+x[1]}));
+  for(const x of [...dm,...im])if(x.d>=1&&x.d<=31&&x.m>=1&&x.m<=12&&x.y>=2020&&x.y<=2100){d=x;break;}
+  if(d)out.datum=d.y+'-'+String(d.m).padStart(2,'0')+'-'+String(d.d).padStart(2,'0');
+  m=t.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\b/)||t.match(/\b([01]?\d|2[0-3])\.([0-5]\d)\.[0-5]\d\b/);
+  if(m)out.vrijeme=String(m[1]).padStart(2,'0')+':'+m[2];
+  // pumpa/trgovac: poznati brend, inače red s „d.o.o./GmbH…“ (bez kupca)
+  const BR=['SUPER PETROL','NESTRO PETROL','KNEZ PETROL','SUPER-PETROL','HIFA PETROL','HIFA','ENERGOPETROL','NESTRO','GAZPROM','NIS PETROL','OMV','INA','MOL','PETROL','SHELL','LUKOIL','CRODUX','TIFON','ADRIA OIL','EKO','ENI','AGIP','ARAL','ESSO','BP','JET','AVIA','TOTAL','TOTALENERGIES','ORLEN','LOTOS','SLOVNAFT','BENZINA','DKV','AS24','EUROWAG','UTA','Q8','TAMOIL','REPSOL','CEPSA','GALP','KNEZ PETROL','PETROL BL','BINGO','KONZUM','ASFINAG','HAC','AUTOCESTE','DARS','AUTOPUT','PUTEVI SRBIJE','ARZ','BINA','AMSS'];
+  const up=t.toUpperCase().replace(/Š/g,'S');
+  for(const b of BR){if(new RegExp('(^|[^A-Z])'+b.replace(/[-\s]/g,'[-\\s]?')+'([^A-Z]|$)').test(up)){out.trgovac=b.replace('-',' ');break;}}
+  if(!out.trgovac){const ku=L.findIndex(l=>/kupac|kunde|buyer/i.test(l));
+    const c=L.find((l,i)=>(ku<0||i<ku)&&/(^|\s)([dDbB]\.\s?[oO0]\.\s?[oO0]\.?|doo|d\.d\.|gmbh|ag|s\.r\.o\.|kft|sp\. z o\.o\.|a\.d\.|s\.p\.a\.)(\s|$)/i.test(l)&&!/sped|šped/i.test(l));
+    if(c){const w=c.split(/\s+/).filter(x=>/^[A-ZČĆŠĐŽ][A-Za-zčćšđž\-&]{2,}$/.test(x));if(w.length>=1&&w.join('').length>=5)out.trgovac=w.slice(0,3).join(' ');}}
+  // mjesto izdavanja/isporuke (lijevi stupac, bez podataka kupca)
+  const MJ=/mjesto\s*(izdavanja|isporuke)|mesto\s*(izdavanja|prometa)|kraj\s*izdaje/i,NE=/^(DOO|D\.O\.O|SPED|ŠPED|DATUM|RACUN|RAČUN|PERIOD|ADRESA|KUPAC|TABLICA)$/;
+  const rij=s=>(s.replace(/[\d\-.:\/=_|;,()]+/g,' ').match(/[A-Za-zČĆŠĐŽčćšđž]{4,}/g)||[]).map(w=>w.toUpperCase()).filter(w=>!NE.test(w)&&w===w.toUpperCase());
+  for(let i=0;i<L.length&&!out.mjesto;i++){if(!MJ.test(L[i]))continue;
+    const seg=L[i].split('|').find(x=>MJ.test(x))||'';const r1=rij(seg.slice(seg.search(MJ)).replace(MJ,' ').split(':').slice(1).join(' '));
+    const r2=rij(((L[i+1]||'').split('|').map(x=>x.trim()).find(Boolean))||'');
+    const w=(r1.length?r1:r2).filter(x=>/^[A-ZČĆŠĐŽ]+$/.test(x)&&x.length>=5);if(w.length)out.mjesto=w[0];}
+  if(/dizel|diesel|nafta|eurodiesel|benzin|bmb|adblue|gorivo|kraftstoff|tankstelle|benzinska/i.test(t)||out.litre)out.kat='gorivo';
+  else if(/putarin|cestarin|maut|asfinag|autocest|autoput|toll|dars|vinjet|vignet|tunel|tunnel|most\b/i.test(t))out.kat=/vinjet|vignet|tunel|tunnel|most\b/i.test(t)?'vinjeta':'putarina';
+  else if(/parking|parkiran|parkir/i.test(t))out.kat='parking';
+  else if(/pranje|wasch|wash|praonica/i.test(t))out.kat='pranje';
+  return out;
+}
+/*PARSER-END*/
+async function procitajSlip(file){
   try{
+    $('slipOcr').textContent='Čitam slip… (prvi put duže, preuzima se rječnik)';
     if(!ocrLib){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s);});ocrLib=window.Tesseract;}
-    $('slipOcr').textContent='Čitam slip…';
-    const r=await ocrLib.recognize(blob,'eng');const t=(r.data&&r.data.text)||'';
-    const br=s=>parseFloat(s.replace(/\.(?=\d{3}\b)/g,'').replace(',','.'));
-    const out={};
-    const lit=t.match(/(\d{1,3}[.,]\d{2,3})\s*(l\b|lit|ltr)/i)||t.match(/(?:kol|qty|kolicina|količina)[^\d]{0,12}(\d{1,3}[.,]\d{2,3})/i);
-    if(lit)out.litre=br(lit[1]);
-    const uk=t.match(/(?:ukupno|total|za platiti|iznos|summe|zahlen|skupaj)[^\d]{0,20}(\d{1,5}[.,]\d{2})/i);
-    if(uk)out.iznos=br(uk[1]);else{const sv=[...t.matchAll(/(\d{1,5}[.,]\d{2})(?!\d)/g)].map(m=>br(m[1])).filter(x=>x<5000);if(sv.length)out.iznos=Math.max(...sv);}
-    if(/€|eur/i.test(t))out.valuta='EUR';else if(/\bKM\b|BAM/i.test(t))out.valuta='KM';
-    const rb=t.match(/(?:ra[cč]un|racun br|broj|rn|br\.?)\s*[:#]?\s*([A-Z0-9\-\/]{4,})/i);if(rb)out.broj=rb[1];
-    $('slipOcr').textContent='Pročitano – provjeri brojeve.';return out;
-  }catch(e){$('slipOcr').textContent='Slip nije pročitan – upiši ručno.';return {};}
+    const r=await ocrLib.recognize(await zaOcr(file),'hrv+eng');const t=(r.data&&r.data.text)||'';
+    $('slipTxt').textContent=t;
+    const out=parsirajSlip(t);
+    if(!out.trgovac||!out.mjesto){ // drugi prolaz: zaglavlje uvećano
+      $('slipOcr').textContent='Čitam zaglavlje (pumpa, mjesto)…';
+      try{const r2=await ocrLib.recognize(await zaOcr(file,true),'hrv+eng');const t2=(r2.data&&r2.data.text)||'';const o2=parsirajSlip(t2);
+        if(o2.mjesto)out.mjesto=o2.mjesto;['trgovac','broj','datum','vrijeme'].forEach(k=>{if(!out[k]&&o2[k])out[k]=o2[k];});$('slipTxt').textContent=t+'\n--- zaglavlje ---\n'+t2;}catch(e){console.error('OCR2',e);}
+    }
+    const nadj=['iznos','litre','trgovac','datum'].filter(k=>out[k]).length;
+    $('slipOcr').textContent=nadj?'Pročitano – provjeri polja.':'Slip slabo pročitan – upiši ručno ili slikaj ponovo (ravno, bez sjene).';
+    return out;
+  }catch(e){console.error('OCR',e);$('slipOcr').textContent='Slip nije pročitan – upiši ručno.';return {};}
 }
 let slipNovi=null;
 $('slipBtn').addEventListener('click',()=>$('slipIn').click());
@@ -1095,20 +1177,27 @@ $('slipIn').addEventListener('change',async e=>{
   slipNovi={id,t:Date.now(),kat:state.pnPumpa&&Date.now()-state.pnPumpa.t<30*M?'gorivo':'gorivo',mjesto:mjestoSad(),km:odoKm(),pn:n?n.id:null,pnBroj:n?pnOznaka(n):'',trgovac:state.pnPumpa&&Date.now()-state.pnPumpa.t<30*M?state.pnPumpa.ime:'',valuta:state.lastCC==='BA'?'KM':'EUR'};
   await idbPut(id,blob);
   $('slipPrev').src=URL.createObjectURL(blob);
-  ['slipKat','slipIznos','slipVal','slipLit','slipBroj','slipTrg'].forEach(i=>$(i).value='');
+  ['slipKat','slipIznos','slipVal','slipLit','slipBroj','slipTrg','slipMj'].forEach(i=>$(i).value='');$('slipTxt').textContent='';$('slipTrgL').innerHTML=[...new Set((state.slipovi||[]).map(x=>x.trgovac).filter(Boolean))].map(x=>'<option value="'+x.replace(/"/g,'')+'">').join('');$('slipMj').value=slipNovi.mjesto||'';$('slipDt').value=isoLocal(slipNovi.t).slice(0,16);
   $('slipKat').value=slipNovi.kat;$('slipVal').value=slipNovi.valuta;$('slipTrg').value=slipNovi.trgovac;
   $('slipForma').hidden=false;$('slipForma').scrollIntoView({behavior:'smooth',block:'center'});
-  const o=await procitajSlip(blob);
-  if(o.iznos&&!$('slipIznos').value)$('slipIznos').value=String(o.iznos).replace('.',',');
-  if(o.litre&&!$('slipLit').value)$('slipLit').value=String(o.litre).replace('.',',');
-  if(o.valuta)$('slipVal').value=o.valuta;if(o.broj&&!$('slipBroj').value)$('slipBroj').value=o.broj;
+  const o=await procitajSlip(f);
+  if(!slipNovi||slipNovi.id!==id)return;
+  const dec=v=>String(v).replace('.',',');
+  if(o.kat)$('slipKat').value=o.kat;
+  if(o.iznos&&!$('slipIznos').value)$('slipIznos').value=dec(o.iznos);
+  if(o.litre&&!$('slipLit').value)$('slipLit').value=dec(o.litre);
+  if(o.valuta){if(![...$('slipVal').options].some(x=>x.value===o.valuta))$('slipVal').add(new Option(o.valuta));$('slipVal').value=o.valuta;}
+  if(o.broj&&!$('slipBroj').value)$('slipBroj').value=o.broj;
+  if(o.trgovac&&!$('slipTrg').value)$('slipTrg').value=o.trgovac.toUpperCase();
+  if(o.mjesto&&!$('slipMj').value)$('slipMj').value=o.mjesto;
+  if(o.datum)$('slipDt').value=o.datum+'T'+(o.vrijeme||$('slipDt').value.slice(11,16)||'00:00');
 });
 // km su cijeli brojevi: „340.084“, „340,084“ i „340 084“ = 340084
 const pkm=v=>{const t=String(v||'').replace(/[\s.,']/g,'');return /^\d+$/.test(t)?+t:null;};
 const pnum=v=>{const x=parseFloat(String(v||'').replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:null;};
 $('slipSpremi').addEventListener('click',()=>{
   if(!slipNovi)return;
-  Object.assign(slipNovi,{kat:$('slipKat').value,iznos:pnum($('slipIznos').value),valuta:$('slipVal').value,litre:pnum($('slipLit').value),broj:$('slipBroj').value.trim(),trgovac:$('slipTrg').value.trim().toUpperCase(),poslano:null});
+  Object.assign(slipNovi,{kat:$('slipKat').value,iznos:pnum($('slipIznos').value),valuta:$('slipVal').value,litre:pnum($('slipLit').value),broj:$('slipBroj').value.trim(),trgovac:$('slipTrg').value.trim().toUpperCase(),mjesto:$('slipMj').value.trim(),racunT:$('slipDt').value?new Date($('slipDt').value).getTime():null,poslano:null});
   state.slipovi=state.slipovi||[];state.slipovi.push(slipNovi);slipNovi=null;state.pnPumpa=null;
   $('slipForma').hidden=true;save();renderPN();toast('Slip spremljen uz nalog.');
 });
@@ -1131,7 +1220,7 @@ async function posaljiNalog(id){
   const o={format:'vrijeme-voznje-putni-nalog',verzija:1,broj:pnOznaka(n),vrsta:n.vrsta,reg:state.profile.plate,vozac:state.profile.name,
     otvoren:isoLocal(n.otvoren),zatvoren:n.zatvoren?isoLocal(n.zatvoren):null,km0:n.km0,km1:n.km1,mjesto0:n.mjesto0,mjesto1:n.mjesto1,
     dani:pnDani(n).map(d=>({...d,polazak:d.polazak?isoLocal(d.polazak):null,dolazak:d.dolazak?isoLocal(d.dolazak):null,voznja_min:Math.round(d.voznja/M),rad_min:Math.round(d.rad/M)})),
-    slipovi:(state.slipovi||[]).filter(s=>s.pn===n.id).map(s=>({kat:s.kat,datum:isoLocal(s.t),iznos:s.iznos,valuta:s.valuta,litre:s.litre,broj:s.broj,trgovac:s.trgovac,mjesto:s.mjesto,km:s.km})),
+    slipovi:(state.slipovi||[]).filter(s=>s.pn===n.id).map(s=>({kat:s.kat,datum:isoLocal(s.racunT||s.t),iznos:s.iznos,valuta:s.valuta,litre:s.litre,broj:s.broj,trgovac:s.trgovac,mjesto:s.mjesto,km:s.km})),
     ture:state.ture.filter(t=>t.pn===pnOznaka(n)).map(t=>({pocetak:isoLocal(t.pocetak),kraj:isoLocal(t.kraj),segmenti:t.segmenti}))};
   const ime='PN_'+n.broj+'-'+n.godina+'_'+(state.profile.plate||'').replace(/[^A-Z0-9]/gi,'');
   const files=[new File([pdfB],ime+'.pdf',{type:'application/pdf'}),new File([JSON.stringify(o,null,1)],ime+'.json',{type:'application/json'})];
@@ -1720,7 +1809,7 @@ try{const P=pnS();let ch=false;
   if(ch)save();}catch(e){}
 renderOpts();renderAll();startGps();wake();nameMissing();
 // nova verzija: provjera svakih 5 min i pri povratku u aplikaciju; učitava se sama (podaci su u telefonu)
-const APP_VER='2026-12-09.6';$('appVer').textContent=APP_VER;
+const APP_VER='2026-12-09.8';$('appVer').textContent=APP_VER;
 async function provjeriVerziju(){
   if(!navigator.onLine||document.hidden)return;
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_VER='([^']+)'/);
