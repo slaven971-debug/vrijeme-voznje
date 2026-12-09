@@ -378,6 +378,7 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
   </div>
   <div class="msg" id="setMsg" role="status"></div>
 
+  <p class="foot">Verzija <b id="appVer"></b>. </p>
   <p class="foot">Pomoćni alat za vozača prema Uredbi (EZ) 561/2006 i AETR-u. Nije službeni tahograf ni službena isprava. Podaci ostaju samo na ovom telefonu: povremeno izvezi kopiju. Nazivi mjesta: © OpenStreetMap.</p>
 </main>
 <div class="toast" id="toast" role="status"></div>
@@ -863,7 +864,7 @@ $('turaLater').addEventListener('click',()=>{state.turaNova=null;save();renderTu
    L = lokalni (zbirni) nalog: servis, praona, gorivo… jedan do 30 dana.
    Km u lancu: kraj jednog naloga = početak sljedećeg (brojilo = sidro + GPS km). */
 const PN_DEF={baza:null,r:300,sljedeci:1,godina:new Date().getFullYear(),marka:'Renault Master',sopstvena:'2,3',nosivost:'1,2',ukupna:'3,5',firma:'A&B šped d.o.o. Gradiška',mjesto:'Gradiška',daleko:50};
-function pnS(){state.pn=state.pn||{};state.pn.cfg=Object.assign({},PN_DEF,state.pn.cfg||{});state.pn.nalozi=state.pn.nalozi||[];state.pn.odo=state.pn.odo||null;return state.pn;}
+function pnS(){state.pn=state.pn||{};const c=state.pn.cfg=state.pn.cfg||{};for(const k in PN_DEF)if(!(k in c))c[k]=PN_DEF[k];state.pn.nalozi=state.pn.nalozi||[];state.pn.odo=state.pn.odo||null;return state.pn;}
 function odoKm(){const o=pnS().odo;if(!o||o.km==null)return null;return Math.round(o.km+((state.odo||0)-o.at)/1000);}
 function naBazi(p){const c=pnS().cfg;return !!(c.baza&&p&&geoDist(c.baza,p)<=c.r);}
 function odBaze(p){const c=pnS().cfg;return c.baza&&p?geoDist(c.baza,p)/1000:null;}
@@ -911,11 +912,11 @@ function pnPolazak(t0){
 // prvi GPS položaj van baze poslije baze, a nalog nije otvoren -> sam otvori turu (bez upisa), može se promijeniti kasnije
 function pnVanBaze(){
   const P=pnS(),c=P.cfg;if(!c.baza||!fix||fix.acc>100)return;
-  if(naBazi(fix)){if(P.uBazi!==true||P.vanPitaj){P.uBazi=true;P.vanPitaj=false;save();renderPN();}return;}
-  if(P.uBazi===undefined){const l=sorted().reverse().find(e=>e.loc);P.uBazi=!!(l&&naBazi(l.loc));}
-  if(!P.uBazi||odBaze(fix)<Math.max(c.r,1000)/1000)return;
-  P.uBazi=false;
-  if(!pnOtvoren()){
+  if(naBazi(fix)){if(!P.bazaT||Date.now()-P.bazaT>60e3||P.vanPitaj||P.vanNe){P.bazaT=Date.now();P.vanPitaj=false;P.vanNe=false;save();renderPN();}return;}
+  if(odBaze(fix)<Math.max(c.r,1000)/1000||pnOtvoren()||P.vanNe)return;
+  // tura završena van baze („kraj ture“) poslije zadnjeg boravka u bazi: novi nalog tek kad kamion krene (pnPolazak)
+  if(P.nalozi.some(n=>n.vrsta!=='L'&&n.zatvoren&&n.zatvoren>(P.bazaT||0)))return;
+  {
     const cur=sorted().pop(),t0=cur&&cur.type==='drive'?cur.start:Date.now();
     const n=otvoriNalog('T',t0);zatvoriLokalniZa(n);n.auto=true;P.vanPitaj=n.id;
     say('Otvoren putni nalog '+n.broj+'. Nova tura ili lokalna vožnja?');
@@ -933,7 +934,7 @@ function pnPostaviVrstu(vrsta){
 function pnVanOdgovor(vrsta){
   const P=pnS(),n=P.nalozi.find(x=>x.id===P.vanPitaj&&!x.zatvoren);P.vanPitaj=false;
   if(vrsta){pnPostaviVrstu(vrsta);return;}             // lokalno: pripaja se lokalnom nalogu po povratku u bazu
-  if(n&&vrsta===null){P.nalozi=P.nalozi.filter(x=>x.id!==n.id);if(P.cfg.sljedeci===n.broj+1)P.cfg.sljedeci--;}
+  if(n&&vrsta===null){P.nalozi=P.nalozi.filter(x=>x.id!==n.id);if(P.cfg.sljedeci===n.broj+1)P.cfg.sljedeci--;P.vanNe=true;}
   save();renderPN();
 }
 function pnNaFix(){
@@ -1707,6 +1708,15 @@ try{const P=pnS();let ch=false;
   P.nalozi.forEach(n=>{if(!n.zatvoren&&n.km0!=null&&n.km0<1000){const z=zadnjiKm();if(z!=null&&z>=1000){n.km0=z;ch=true;}}});
   if(ch)save();}catch(e){}
 renderOpts();renderAll();startGps();wake();nameMissing();
+// nova verzija: provjera svakih 5 min i pri povratku u aplikaciju; učitava se sama (podaci su u telefonu)
+const APP_VER='2026-12-09.4';$('appVer').textContent=APP_VER;
+async function provjeriVerziju(){
+  if(!navigator.onLine||document.hidden)return;
+  try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_VER='([^']+)'/);
+    if(m&&m[1]!==APP_VER){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;save();location.reload();}}catch(e){}
+}
+setInterval(provjeriVerziju,5*60e3);setTimeout(provjeriVerziju,5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)provjeriVerziju();});
 document.addEventListener('click',function first(){unlockAudio();document.removeEventListener('click',first);},{once:true});
 let tick=0;
 setInterval(()=>{
