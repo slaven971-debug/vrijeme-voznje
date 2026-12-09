@@ -31,7 +31,7 @@ let notifId=1000,notifLast='';
 class VVNotification{
   constructor(title,opt){
     opt=opt||{};
-    LN.schedule({notifications:[{id:(notifId++)%100000+1000,title:String(title||'Vrijeme vožnje'),body:String(opt.body||''),channelId:CH,smallIcon:'ic_stat_vv'}]}).then(()=>{notifLast='ok';}).catch(e=>{notifLast=String(e&&e.message||e);log('notify',notifLast);});
+    LN.schedule({notifications:[{id:(notifId++)%100000+1000,title:String(title||'Vrijeme vožnje'),body:String(opt.body||''),channelId:CH,smallIcon:'ic_stat_vv',isExactNotification:false}]}).then(()=>{notifLast='ok';}).catch(e=>{notifLast=String(e&&e.message||e);log('notify',notifLast);});
   }
   static get permission(){return notifPerm;}
   static requestPermission(){return notifInit();}
