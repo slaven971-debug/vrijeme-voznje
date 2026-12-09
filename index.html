@@ -359,7 +359,7 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
 
   <h2>Postavke</h2>
   <div class="set">
-    <label class="sw"><input type="checkbox" id="optAuto"><span>Automatski prepoznaj vožnju i stajanje<small>Kreneš: Vožnja. Staneš 2 min: pita. Bez odgovora 5 min: Pauza od trenutka stajanja.</small></span></label>
+    <label class="sw"><input type="checkbox" id="optAuto"><span>Automatski prepoznaj vožnju i stajanje<small>Kreneš: Vožnja. Staneš 2 min: pita. Bez odgovora 5 min: Pauza od trenutka stajanja. Ostali rad ili raspoloživost bez pomaka 30 min: pita; bez odgovora 10 min: Odmor.</small></span></label>
     <label class="sw"><input type="checkbox" id="optVoice"><span>Glasovna upozorenja<small>30 i 10 min prije isteka vožnje, kraj pauze, prelazak granice.</small></span></label>
     <label class="sw"><input type="checkbox" id="optWake"><span>Ekran uvijek upaljen<small>Dok je aplikacija otvorena. Telefon drži na punjaču.</small></span></label>
   </div>
@@ -465,7 +465,8 @@ function segs(now){
   return e.map((x,i)=>({id:x.id,type:x.type,start:x.start,loc:x.loc,note:x.note,auto:x.auto,end:i<e.length-1?e[i+1].start:now})).filter(s=>s.end>s.start);
 }
 function compute(now){
-  const S=segs(now);
+  // uzastopni zapisi iste vrste (npr. dva Odmora) računaju se kao jedan neprekinut period
+  const S=segs(now).reduce((A,x)=>{const l=A[A.length-1];if(l&&l.type===x.type&&l.end===x.start)l.end=x.end;else A.push({...x});return A;},[]);
   const r={S,cur:S[S.length-1]||null};
   // continuous driving: break 45 min, or 15 then 30
   let cont=0,half=false;
@@ -553,7 +554,7 @@ function setActivity(t,start,opt){
     state.entries.push(ent);
     if(ent.loc&&!ent.note)nameEntry(ent.id);
   }
-  hidePrompt();
+  hidePrompt();idleAt=null;idleAskedAt=null;idleDismissed=false;gapFrom=null;promptMode='stop';
   if(t==='drive'){try{pnPolazak(start);}catch(e){}}
   save();renderAll();
 }
@@ -566,6 +567,10 @@ $('acts').addEventListener('click',e=>{
 /* ---------- GPS & auto detection ---------- */
 let fix=null,prevFix=null,watchId=null,gpsErr='';
 let movingSinceOdo=null,movingSince=null,stoppedSince=null,prompted=false,dismissed=false,lastGeoTry=0;
+// mirovanje na Ostalom radu / Raspoloživosti: pitanje poslije 30 min, bez odgovora 10 min -> Odmor
+const IDLE_ASK=30*60e3,IDLE_WAIT=10*60e3,ALIVE_KEY='vrijeme-voznje-alive';
+let promptMode='stop',idleAt=null,idleAskedAt=null,idleDismissed=false,gapFrom=null;
+let aliveAt=(()=>{try{return +localStorage.getItem(ALIVE_KEY)||null;}catch(e){return null;}})();
 const placeCache={name:'',cc:'',lat:0,lon:0,t:0};
 function geoDist(a,b){const R=6371e3,toR=x=>x*Math.PI/180;const dLa=toR(b.lat-a.lat),dLo=toR(b.lon-a.lon);const h=Math.sin(dLa/2)**2+Math.cos(toR(a.lat))*Math.cos(toR(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 function startGps(){
@@ -601,13 +606,14 @@ function onFix(p){
 let kmDirty=false;
 setInterval(()=>{if(kmDirty){kmDirty=false;save();}},30e3);
 
+const STOPPED_V=1.2;
 function autoDetect(){
   if(!state.opts.auto||!fix)return;
   const now=Date.now(),cur=sorted().pop(),curType=cur?cur.type:null;
-  const MOVING=2.8,STOPPED=1.2; // m/s: 10 km/h, ~4 km/h
+  const MOVING=2.8,STOPPED=STOPPED_V; // m/s: 10 km/h, ~4 km/h
   const fresh=now-fix.t<60e3;
   if(fresh&&fix.v>=MOVING&&fix.acc<60){
-    stoppedSince=null;prompted=false;dismissed=false;
+    stoppedSince=null;prompted=false;dismissed=false;resetIdle();
     if(!movingSince){movingSince=fix.t;movingSinceOdo=state.odo||0;}
     if(curType!=='drive'&&now-movingSince>=45e3){
       setActivity('drive',movingSince,{auto:true});
@@ -626,8 +632,39 @@ function autoDetect(){
       }else if(st>=2*M&&!prompted){prompted=true;showPrompt();}
     }
   }
+  idleCheck(now,cur);
+}
+function resetIdle(){
+  if(promptMode==='idle')hidePrompt();
+  idleAt=null;idleAskedAt=null;idleDismissed=false;gapFrom=null;
+}
+// Ostali rad / Raspoloživost se nikad ne zatvara sama: ako telefon miruje (ili aplikacija nije radila) 30 min, pitaj.
+function idleCheck(now,cur){
+  if(!cur||(cur.type!=='work'&&cur.type!=='avail')){if(promptMode==='idle')resetIdle();return;}
+  if(idleDismissed)return;
+  if(!idleAskedAt){
+    const still=fix&&fix.v<=STOPPED_V&&stoppedSince?stoppedSince:null;
+    let from=[still,gapFrom].filter(x=>x!=null).reduce((a,b)=>Math.min(a,b),Infinity);
+    if(from===Infinity)return;
+    from=Math.max(from,cur.start);
+    if(now-from<IDLE_ASK)return;
+    idleAt=from+IDLE_ASK;idleAskedAt=now;showIdlePrompt(cur);
+  }else if(now-idleAskedAt>=IDLE_WAIT){
+    const t=idleAt;resetIdle();
+    setActivity('rest',Math.max(t,cur.start+60e3),{auto:true});
+    say('Upisan odmor od '+hhmm(t)+'.');
+  }
+}
+function showIdlePrompt(cur){
+  promptMode='idle';
+  $('stopText').textContent='Stojite od '+hhmm(idleAt-IDLE_ASK)+' na: '+TYPES[cur.type]+'. Šta radite? Bez odgovora za 10 min upisuje se odmor od '+hhmm(idleAt)+'.';
+  document.querySelector('#stopPrompt [data-pick="drive"]').textContent='Vozim';
+  $('stopPrompt').hidden=false;
+  say('Još '+(cur.type==='work'?'radite':'ste raspoloživi')+'?');
+  try{if(navigator.vibrate)navigator.vibrate([300,150,300]);}catch(e){}
 }
 function showPrompt(){
+  promptMode='stop';document.querySelector('#stopPrompt [data-pick="drive"]').textContent='Još vozim';
   $('stopText').textContent='Stali ste u '+hhmm(stoppedSince)+'. Šta radite?';
   $('stopPrompt').hidden=false;
   say('Stali ste. Pauza ili ostali rad?');
@@ -636,7 +673,13 @@ function showPrompt(){
 function hidePrompt(){$('stopPrompt').hidden=true;}
 $('stopPrompt').addEventListener('click',e=>{
   const b=e.target.closest('[data-pick]');if(!b)return;
-  const t=b.dataset.pick;hidePrompt();
+  const t=b.dataset.pick;
+  if(promptMode==='idle'){
+    const cur=sorted().pop(),at=idleAt;hidePrompt();idleAskedAt=null;
+    if(t==='drive'||!cur||t===cur.type){idleDismissed=true;return;}
+    setActivity(t,Math.max(at,cur.start+60e3));return;
+  }
+  hidePrompt();
   if(t==='drive'){dismissed=true;return;}
   setActivity(t,stoppedSince||Date.now());prompted=false;
 });
@@ -723,7 +766,7 @@ $('micBtn').addEventListener('click',()=>{
     let t=null;
     if(/pauz|odmor|spava|stao|stajem/.test(txt))t='rest';
     else if(/raspolo|čeka|ceka/.test(txt))t='avail';
-    else if(/rad|utovar|istovar|carin|tovar|posao/.test(txt))t='work';
+    else if(/(^|[^a-zčćšđž])rad(i|im|imo|a)?([^a-zčćšđž]|$)|utovar|istovar|carin|posao/.test(txt))t='work';
     else if(/vož|voz|kreć|krec|kren|idem/.test(txt))t='drive';
     if(/gdje|mjesto|lokacij/.test(txt)){say(placeCache.name?'Nalaziš se: '+placeCache.name:'Mjesto još nije poznato.',true);return;}
     if(/stanje|koliko|preostal/.test(txt)){sayStatus();return;}
@@ -1597,6 +1640,8 @@ setInterval(()=>{
   renderLive();checkAlerts();
   const live=document.querySelector('[data-live="1"]');
   if(live){const c=segs(Date.now()).pop();if(c)live.textContent=hm(Date.now()-c.start);}
+  {const n=Date.now();if(aliveAt&&n-aliveAt>2*M&&gapFrom==null)gapFrom=aliveAt;
+   if(!aliveAt||n-aliveAt>=30e3||gapFrom===aliveAt){aliveAt=n;try{localStorage.setItem(ALIVE_KEY,String(n));}catch(e){}}}
   autoDetect();
   if(++tick%15===0)renderChips();
   if(tick%60===0){if($('editor').hidden)renderLog();renderTotals();renderTb();renderMonth();renderSch();renderPN();}
