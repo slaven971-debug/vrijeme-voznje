@@ -464,9 +464,10 @@ function segs(now){
   const e=sorted();
   return e.map((x,i)=>({id:x.id,type:x.type,start:x.start,loc:x.loc,note:x.note,auto:x.auto,end:i<e.length-1?e[i+1].start:now})).filter(s=>s.end>s.start);
 }
+// uzastopni zapisi iste vrste (npr. dva Odmora) su jedan neprekinut period; ids = svi zapisi u njemu
+function mergeSegs(S){return S.reduce((A,x)=>{const l=A[A.length-1];if(l&&l.type===x.type&&l.end===x.start){l.end=x.end;l.ids.push(x.id);if(!l.note)l.note=x.note;if(!l.loc)l.loc=x.loc;}else A.push({...x,ids:[x.id]});return A;},[]);}
 function compute(now){
-  // uzastopni zapisi iste vrste (npr. dva Odmora) računaju se kao jedan neprekinut period
-  const S=segs(now).reduce((A,x)=>{const l=A[A.length-1];if(l&&l.type===x.type&&l.end===x.start)l.end=x.end;else A.push({...x});return A;},[]);
+  const S=mergeSegs(segs(now));
   const r={S,cur:S[S.length-1]||null};
   // continuous driving: break 45 min, or 15 then 30
   let cont=0,half=false;
@@ -933,7 +934,7 @@ async function provjeriPumpu(){
 // --- dnevna evidencija rada vozila (strana 2 PN3) ---
 function pnDani(n){
   const t0=n.otvoren,t1=n.zatvoren||Date.now();
-  const S=segs(t1).filter(s=>s.end>t0&&s.start<t1).map(s=>({...s,start:Math.max(s.start,t0),end:Math.min(s.end,t1)}));
+  const S=mergeSegs(segs(t1)).filter(s=>s.end>t0&&s.start<t1).map(s=>({...s,start:Math.max(s.start,t0),end:Math.min(s.end,t1)}));
   const dani={};
   S.forEach(s=>{const k=dateKey(s.start);(dani[k]=dani[k]||[]).push(s);});
   const E=sorted();
@@ -1314,13 +1315,13 @@ function locHtml(loc){if(!loc)return '';const la=loc.lat.toFixed(5),lo=loc.lon.t
 function locLine(s){const p=[];if(s.note)p.push(esc(String(s.note).toUpperCase()));if(s.loc)p.push(locHtml(s.loc));return p.length?'<div class="l-loc">📍 '+p.join(' · ')+'</div>':'';}
 function renderLog(){
   const now=Date.now(),from=now-2*D;
-  const items=segs(now).filter(s=>s.end>from).map(s=>({k:'s',t:s.start,s}));
+  const items=mergeSegs(segs(now)).filter(s=>s.end>from).map(s=>({k:'s',t:s.start,s}));
   state.borders.filter(b=>b.t>from).forEach(b=>items.push({k:'b',t:b.t,b}));
   items.sort((a,b)=>b.t-a.t);
   $('log').innerHTML=items.length?items.map(it=>{
     if(it.k==='b'){const b=it.b;return '<li class="border"><span style="color:var(--avail)">'+ICON.border+'</span><div class="l-main"><div>Granica '+esc(b.from)+' → '+esc(b.to)+'</div><div class="l-time">'+clock(b.t)+'</div><div class="l-loc">📍 '+esc(b.place||'')+'</div></div></li>';}
     const s=it.s,live=s.end>=now-1000;
-    return '<li><span style="color:'+cssVar(s.type)+'">'+ICON[s.type]+'</span><div class="l-main"><div>'+TYPES[s.type]+(s.auto?' <small style="color:var(--muted)">auto</small>':'')+'</div><div class="l-time">'+clock(s.start)+' – '+(live?'sada':clock(s.end))+'</div>'+locLine(s)+'</div><span class="l-dur" data-live="'+(live?1:0)+'">'+hm(s.end-s.start)+'</span><button class="icon-btn" data-edit="'+s.id+'">Uredi</button></li>';
+    return '<li><span style="color:'+cssVar(s.type)+'">'+ICON[s.type]+'</span><div class="l-main"><div>'+TYPES[s.type]+(s.auto?' <small style="color:var(--muted)">auto</small>':'')+'</div><div class="l-time">'+clock(s.start)+' – '+(live?'sada':clock(s.end))+'</div>'+locLine(s)+'</div><span class="l-dur" data-live="'+(live?1:0)+'">'+hm(s.end-s.start)+'</span><button class="icon-btn" data-edit="'+s.id+'" data-ids="'+s.ids.join(',')+'">Uredi</button></li>';
   }).join(''):'<li class="empty">Još nema zapisa u zadnjih 48 sati.</li>';
 }
 function renderAll(){renderActs();renderLog();renderLive();renderSheet();renderMonth();renderSch();renderTure();renderPN();renderChips();renderPlace();}
@@ -1328,9 +1329,9 @@ function renderAll(){renderActs();renderLog();renderLive();renderSheet();renderM
 /* ---------- editor ---------- */
 $('legend').innerHTML=ORDER.map(t=>'<span><i style="background:'+cssVar(t)+'"></i>'+TYPES[t]+'</span>').join('');
 $('edType').innerHTML=ORDER.map(t=>'<option value="'+t+'">'+TYPES[t]+'</option>').join('');
-let editLoc=null;
+let editLoc=null,editingGroup=[];
 function openEditor(id){
-  editingId=id;const e=id?state.entries.find(x=>x.id===id):null;
+  editingId=id;editingGroup=[];const e=id?state.entries.find(x=>x.id===id):null;
   $('edType').value=e?e.type:'rest';
   $('edStart').value=toLocalInput(e?e.start:Date.now()-H);
   $('edStart').max=toLocalInput(Date.now());
@@ -1341,13 +1342,13 @@ function openEditor(id){
 }
 function closeEditor(){$('editor').hidden=true;editingId=null;}
 $('addBtn').addEventListener('click',()=>openEditor(null));
-$('log').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)openEditor(b.dataset.edit);});
+$('log').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b){openEditor(b.dataset.edit);editingGroup=(b.dataset.ids||'').split(',').filter(Boolean);}});
 $('edCancel').addEventListener('click',closeEditor);
 $('edGeo').addEventListener('click',()=>{
   if(fix&&Date.now()-fix.t<2*M){editLoc={lat:+fix.lat.toFixed(5),lon:+fix.lon.toFixed(5),acc:Math.round(fix.acc)};$('edLoc').innerHTML=locHtml(editLoc);if(!$('edNote').value&&placeCache.name)$('edNote').value=placeCache.name;}
   else{$('edLoc').textContent=gpsErr||'GPS još nema položaj. Pričekaj par sekundi.';startGps();}
 });
-$('edDelete').addEventListener('click',()=>{if(!editingId)return;state.entries=state.entries.filter(x=>x.id!==editingId);save();closeEditor();renderAll();toast('Zapis je obrisan.');});
+$('edDelete').addEventListener('click',()=>{if(!editingId)return;const del=new Set([editingId,...editingGroup]);state.entries=state.entries.filter(x=>!del.has(x.id));save();closeEditor();renderAll();toast('Zapis je obrisan.');});
 $('edSave').addEventListener('click',()=>{
   const v=$('edStart').value,t=new Date(v).getTime(),err=$('edErr');
   if(!v||isNaN(t)){err.textContent='Upiši datum i vrijeme početka.';err.hidden=false;return;}
@@ -1360,7 +1361,7 @@ $('edSave').addEventListener('click',()=>{
 });
 
 /* ---------- day sheet & Tachobuch ---------- */
-function daySegs(k){const a=dayStartOf(k),b=nextDay(a);return segs(Date.now()).filter(s=>s.end>a&&s.start<b).map(s=>({...s,start:Math.max(s.start,a),end:Math.min(s.end,b)}));}
+function daySegs(k){const a=dayStartOf(k),b=nextDay(a);return mergeSegs(segs(Date.now())).filter(s=>s.end>a&&s.start<b).map(s=>({...s,start:Math.max(s.start,a),end:Math.min(s.end,b)}));}
 function dayTotals(k){const t={drive:0,work:0,avail:0,rest:0};daySegs(k).forEach(s=>t[s.type]+=s.end-s.start);return t;}
 function dayBorders(k){const a=dayStartOf(k),b=nextDay(a);return state.borders.filter(x=>x.t>=a&&x.t<b);}
 function dayKm(k){const o=state.km[k]||{};let tot=0;const by={};Object.keys(o).forEach(c=>{tot+=o[c];by[c]=o[c];});return {tot,by};}
@@ -1639,7 +1640,7 @@ let tick=0;
 setInterval(()=>{
   renderLive();checkAlerts();
   const live=document.querySelector('[data-live="1"]');
-  if(live){const c=segs(Date.now()).pop();if(c)live.textContent=hm(Date.now()-c.start);}
+  if(live){const c=mergeSegs(segs(Date.now())).pop();if(c)live.textContent=hm(Date.now()-c.start);}
   {const n=Date.now();if(aliveAt&&n-aliveAt>2*M&&gapFrom==null)gapFrom=aliveAt;
    if(!aliveAt||n-aliveAt>=30e3||gapFrom===aliveAt){aliveAt=n;try{localStorage.setItem(ALIVE_KEY,String(n));}catch(e){}}}
   autoDetect();
