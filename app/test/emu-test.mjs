@@ -131,6 +131,26 @@ const check = (name, ok, info) => {results.push({name, ok: !!ok, info}); log(ok 
   check('Km po GPS-u (stvarno ~7,2 km)', km > 6.0 && km < 8.5, km.toFixed(2) + ' km');
   const n = (st.pn && st.pn.nalozi) || [];
   check('Putni nalog otvoren pri polasku', n.length >= 1 && near(n[0].otvoren, t.drive1, 120e3), JSON.stringify(n.map(x => ({broj: x.broj, vrsta: x.vrsta, otvoren: fmt(x.otvoren), km0: x.km0, zatvoren: x.zatvoren && fmt(x.zatvoren)}))));
+  // obavještenje (upozorenje) dok je aplikacija u pozadini
+  adb('shell input keyevent KEYCODE_HOME'); await sleep(1500);
+  await ev(`new Notification('Vrijeme vožnje',{body:'Test upozorenja 30 min'}); true`); await sleep(2500);
+  const nn = sh(`adb shell dumpsys notification --noredact | grep -c "Test upozorenja 30 min" || true`);
+  adb('shell cmd statusbar expand-notifications'); await sleep(1500); shot('04-upozorenje'); adb('shell cmd statusbar collapse');
+  check('Upozorenje se pokaže kao Android obavijest', +nn > 0, 'pronađeno ' + nn);
+  adb(`shell am start -n ${PKG}/.MainActivity`); await sleep(3000);
+
+  // uvoz kopije: starija kopija iz web verzije mora zamijeniti podatke u aplikaciji
+  const backup = {entries: [{id: 'imp1', type: 'rest', start: Date.now() - 3 * 86400e3}, {id: 'imp2', type: 'drive', start: Date.now() - 2 * 86400e3}],
+    profile: {name: 'Kopija', plate: 'KOP1'}, pn: {cfg: {sljedeci: 40}, nalozi: [{id: 'n1', broj: 35, godina: 2026, vrsta: 'T', otvoren: Date.now() - 5 * 86400e3, zatvoren: Date.now() - 4 * 86400e3, km0: 1000, km1: 2000}]}, updatedAt: Date.now() - 86400e3};
+  const imp = await ev(`(async()=>{window.confirm=()=>true;const f=new File([${JSON.stringify(JSON.stringify(backup))}],'kopija.json',{type:'application/json'});
+    const dt=new DataTransfer();dt.items.add(f);const i=document.getElementById('impIn');i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));
+    await new Promise(r=>setTimeout(r,1500));const s=JSON.parse(localStorage.getItem('vrijeme-voznje-v1'));
+    return {msg:document.getElementById('setMsg').textContent,ids:s.entries.map(e=>e.id),plate:s.profile.plate,nalozi:(s.pn&&s.pn.nalozi||[]).map(n=>n.broj)};})()`);
+  check('Uvoz kopije zamjenjuje podatke', imp && imp.plate === 'KOP1' && imp.ids.includes('imp1') && imp.ids.includes('imp2') && imp.nalozi.includes(35), JSON.stringify(imp));
+  await ev(`document.getElementById('setMsg').scrollIntoView({block:'center'}); true`); await sleep(800); shot('05-uvoz');
+  await ev(`document.getElementById('vvAndroid').scrollIntoView({block:'center'}); true`); await sleep(800); shot('06-android-postavke');
+  await ev(`window.scrollTo(0,0); true`); await sleep(800); shot('07-vrh');
+
   writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 1));
   const failed = results.filter(r => !r.ok).length;
   log(failed ? failed + ' provjera nije prošlo' : 'sve provjere prošle');

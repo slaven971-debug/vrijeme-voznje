@@ -113,6 +113,14 @@ jobs:
         with:
           name: emulator-test
           path: emu-out
+      - name: Rezultati testa na granu ci/emulator-rezultati (slike ekrana)
+        if: always() && github.ref != 'refs/heads/main'
+        run: |
+          cd emu-out && rm -f logcat.txt
+          git init -q && git checkout -q -b ci/emulator-rezultati
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Test ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci/emulator-rezultati
 
   release:
     needs: build
