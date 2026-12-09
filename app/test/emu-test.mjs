@@ -136,7 +136,7 @@ const check = (name, ok, info) => {results.push({name, ok: !!ok, info}); log(ok 
   await ev(`new Notification('Vrijeme vožnje',{body:'Test upozorenja 30 min'}); true`); await sleep(2500);
   const nn = sh(`adb shell dumpsys notification --noredact | grep -c "Test upozorenja 30 min" || true`);
   adb('shell cmd statusbar expand-notifications'); await sleep(1500); shot('04-upozorenje'); adb('shell cmd statusbar collapse');
-  check('Upozorenje se pokaže kao Android obavijest', +nn > 0, 'pronađeno ' + nn);
+  check('Upozorenje se pokaže kao Android obavijest', +nn > 0, 'pronađeno ' + nn + ', ' + await ev('VVNative.notifLast()'));
   adb(`shell am start -n ${PKG}/.MainActivity`); await sleep(3000);
 
   // uvoz kopije: starija kopija iz web verzije mora zamijeniti podatke u aplikaciji

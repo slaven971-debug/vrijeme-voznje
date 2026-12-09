@@ -27,11 +27,11 @@ async function notifInit(){
   }catch(e){log('notif',e&&e.message);}
   return notifPerm;
 }
-let notifId=1000;
+let notifId=1000,notifLast='';
 class VVNotification{
   constructor(title,opt){
     opt=opt||{};
-    LN.schedule({notifications:[{id:(notifId++)%100000+1000,title:String(title||'Vrijeme vožnje'),body:String(opt.body||''),channelId:CH,smallIcon:'ic_stat_vv'}]}).catch(e=>log('notify',e&&e.message));
+    LN.schedule({notifications:[{id:(notifId++)%100000+1000,title:String(title||'Vrijeme vožnje'),body:String(opt.body||''),channelId:CH,smallIcon:'ic_stat_vv'}]}).then(()=>{notifLast='ok';}).catch(e=>{notifLast=String(e&&e.message||e);log('notify',notifLast);});
   }
   static get permission(){return notifPerm;}
   static requestPermission(){return notifInit();}
@@ -187,7 +187,7 @@ async function provjeriApk(){
   }catch(e){}
 }
 
-window.VVNative={fixes,stats,download,notifInit,bgState:()=>bgState,lastPos:()=>lastPos,build:BUILD};
+window.VVNative={notifLast:()=>notifLast+' perm='+notifPerm,fixes,stats,download,notifInit,bgState:()=>bgState,lastPos:()=>lastPos,build:BUILD};
 document.addEventListener('DOMContentLoaded',()=>{panel();setTimeout(provjeriApk,8000);setInterval(provjeriApk,6*3600e3);});
 log('native ready, build',BUILD);
 })();

@@ -124,8 +124,9 @@ jobs:
 
   release:
     needs: build
-    # objava samo s glavne grane i samo s trajnim ključem (da se nova verzija instalira preko stare)
-    if: github.ref == 'refs/heads/main' && needs.build.outputs.signed == 'true'
+    # objava samo s glavne grane. Bez trajnog ključa (tajna VV_KEYSTORE_B64) objavljuje se samo prva verzija,
+    # da ne izađu verzije s različitim potpisom koje se ne mogu instalirati jedna preko druge.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -135,7 +136,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD: ${{ needs.build.outputs.build }}
+          SIGNED: ${{ needs.build.outputs.signed }}
         run: |
+          N=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 5 | wc -l)
+          if [ "$SIGNED" != "true" ] && [ "$N" -gt 0 ]; then
+            echo "::warning::Nema trajnog ključa (VV_KEYSTORE_B64): nova verzija se ne objavljuje."; exit 0
+          fi
           gh release create "apk-$BUILD" vrijeme-voznje.apk \
             --repo "$GITHUB_REPOSITORY" \
             --title "Vrijeme vožnje – Android $BUILD" \
