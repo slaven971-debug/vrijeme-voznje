@@ -199,6 +199,10 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
     <p>Kamion je krenuo. Tura ili lokalna vožnja (servis, gorivo, pranje)?</p>
     <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnTura">Tura</button><button class="btn" id="pnLokal">Lokalno</button></div>
   </div>
+  <div class="schask" id="pnVan" hidden>
+    <p>Van baze ste, a putni nalog nije otvoren. Je li ovo tura ili lokalna vožnja?</p>
+    <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnVanTura">Tura</button><button class="btn" id="pnVanLokal">Lokalno</button><button class="btn" id="pnVanNe">Nisam s kamionom</button></div>
+  </div>
   <div class="schask" id="pnKraj" hidden>
     <p id="pnKrajTxt">Je li tura završena?</p>
     <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnKrajDa">Da, kraj ture</button><button class="btn" id="pnKrajNe">Ne</button></div>
@@ -863,10 +867,17 @@ function noviBroj(){const c=pnS().cfg,god=new Date().getFullYear();if(c.godina!=
 function otvoriNalog(vrsta,t0){
   const P=pnS(),{broj,godina}=noviBroj();
   let k0=odoKm();if(k0!=null&&t0&&movingSince&&movingSinceOdo!=null)k0=Math.round(pnS().odo.km+(movingSinceOdo-pnS().odo.at)/1000);
+  if(k0==null)k0=zadnjiKm();                        // brojilo nije upisano: završni km prethodnog naloga/dana
   const n={id:uid(),broj,godina,vrsta,otvoren:t0||Date.now(),km0:k0,mjesto0:mjestoSad(),relacija:'',zatvoren:null,km1:null,mjesto1:'',maxKm:0,granica:false};
   P.nalozi.push(n);save();renderPN();
   say((vrsta==='L'?'Otvoren lokalni putni nalog ':'Otvoren putni nalog ')+broj+'.');
   return n;
+}
+// završni km prethodne ture = početni nove: zadnji zatvoreni nalog, inače zadnji „km kraj“ iz dnevnika
+function zadnjiKm(){
+  const z=[...pnS().nalozi].filter(n=>n.zatvoren&&n.km1!=null).sort((a,b)=>b.zatvoren-a.zatvoren)[0];if(z)return z.km1;
+  const k=Object.keys(state.days||{}).filter(d=>pnum(state.days[d].km1)!=null).sort().pop();
+  return k?Math.round(pnum(state.days[k].km1)):null;
 }
 function zatvoriLokalniZa(T){const L=pnLokalni();if(L&&L.otvoren<T.otvoren){L.zatvoren=T.otvoren;L.km1=T.km0;L.mjesto1=T.mjesto0;L.razlog='nova tura';}}
 function zatvoriNalog(n,t1,razlog){
@@ -888,7 +899,28 @@ function pnPolazak(t0){
   if(n.vrsta==='T')zatvoriLokalniZa(n);
   if(n.vrsta==='?'){$('pnPitaj').hidden=false;say('Tura ili lokalna vožnja?');}
 }
+// polazak koji aplikacija nije vidjela (telefon zaključan / aplikacija u pozadini):
+// prvi GPS položaj van baze poslije baze, a nalog nije otvoren -> pitaj
+function pnVanBaze(){
+  const P=pnS(),c=P.cfg;if(!c.baza||!fix||fix.acc>100)return;
+  if(naBazi(fix)){if(P.uBazi!==true||P.vanPitaj){P.uBazi=true;P.vanPitaj=false;save();renderPN();}return;}
+  if(P.uBazi===undefined){const l=sorted().reverse().find(e=>e.loc);P.uBazi=!!(l&&naBazi(l.loc));}
+  if(!P.uBazi||odBaze(fix)<Math.max(c.r,1000)/1000)return;
+  P.uBazi=false;
+  if(!pnOtvoren()){P.vanPitaj=true;say('Van baze ste, a putni nalog nije otvoren. Tura ili lokalno?');}
+  save();renderPN();
+}
+function pnVanOdgovor(vrsta){
+  const P=pnS();P.vanPitaj=false;
+  if(vrsta&&!pnOtvoren()){
+    const cur=sorted().pop(),t0=cur&&cur.type==='drive'?cur.start:Date.now();
+    const n=otvoriNalog(vrsta==='T'?'T':'?',t0);
+    if(vrsta==='T')zatvoriLokalniZa(n);else n.odgovor='L';
+  }
+  save();renderPN();
+}
 function pnNaFix(){
+  try{pnVanBaze();}catch(e){}
   const n=pnOtvoren();if(!n||!fix)return;
   const d=odBaze(fix);if(d!=null&&d>n.maxKm)n.maxKm=Math.round(d);
   if(n.vrsta==='?'&&(n.granica||n.maxKm>pnS().cfg.daleko)){n.vrsta='T';zatvoriLokalniZa(n);$('pnPitaj').hidden=true;save();renderPN();say('Putni nalog '+n.broj+' je tura.');}
@@ -1091,6 +1123,8 @@ function renderPN(){
   const opisN=x=>'<b>PN '+pnOznaka(x)+'</b> · '+(x.vrsta==='T'?'tura':x.vrsta==='L'?'lokalni':'tura ili lokalno?')+' · od '+dateTxt(x.otvoren)+' '+hhmm(x.otvoren)+(x.km0!=null?' · km '+x.km0:'');
   $('pnTrenutni').innerHTML=(n?opisN(n):'Nema otvorene ture.')+(L?'<br><span class="sub">'+opisN(L)+'</span>':'')+'<br><span class="sub">Brojilo sada: '+(km!=null?km+' km':'nije upisano')+(P.cfg.baza?'':' · <b>baza nije postavljena</b>')+'</span>';
   $('pnKrajBtn').hidden=!n;
+  $('pnPitaj').hidden=!(n&&n.vrsta==='?'&&!n.odgovor);
+  $('pnVan').hidden=!(P.vanPitaj&&!n);
   const nosl=(state.slipovi||[]).filter(s=>!s.poslano);
   $('slipNeposlani').hidden=!nosl.length;$('slipNeposlani').textContent='Pošalji slipove ('+nosl.length+')';
   const lst=[...P.nalozi].sort((a,b)=>b.otvoren-a.otvoren).slice(0,15);
@@ -1141,10 +1175,13 @@ $('pnKmSpremi').addEventListener('click',()=>{
   toast('Km spremljeni'+(n.km1!=null?': '+(n.km1-n.km0)+' km.':'.'));
 });
 $('pnKrajBtn').addEventListener('click',()=>{const n=pnOtvoren();if(n){if(n.vrsta==='?')n.vrsta='T';zatvoriNalog(n,Date.now(),'kraj ture');}});
+$('pnVanTura').addEventListener('click',()=>pnVanOdgovor('T'));
+$('pnVanLokal').addEventListener('click',()=>pnVanOdgovor('L'));
+$('pnVanNe').addEventListener('click',()=>pnVanOdgovor(null));
 $('pnKrajDa').addEventListener('click',()=>{$('pnKraj').hidden=true;const n=pnOtvoren();if(n)zatvoriNalog(n,stoppedSince||Date.now(),'kraj ture');});
 $('pnKrajNe').addEventListener('click',()=>{$('pnKraj').hidden=true;const n=pnOtvoren();if(n){n.nastavak=Date.now();save();}});
 $('pnTura').addEventListener('click',()=>{const n=pnOtvoren();if(n){n.vrsta='T';zatvoriLokalniZa(n);$('pnPitaj').hidden=true;save();renderPN();}});
-$('pnLokal').addEventListener('click',()=>{$('pnPitaj').hidden=true;toast('Lokalna vožnja – pripojiće se lokalnom nalogu po povratku u bazu.');});
+$('pnLokal').addEventListener('click',()=>{$('pnPitaj').hidden=true;const n=pnOtvoren();if(n){n.odgovor='L';save();}toast('Lokalna vožnja – pripojiće se lokalnom nalogu po povratku u bazu.');});
 $('pnPoslati').addEventListener('click',()=>{if(state.pnNovi)posaljiNalog(state.pnNovi);});
 $('pnKasnije').addEventListener('click',()=>{state.pnNovi=null;save();renderPN();});
 $('slipNeposlani').addEventListener('click',()=>posaljiSlipove((state.slipovi||[]).filter(s=>!s.poslano)));
