@@ -1,0 +1,71 @@
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  User 0 active services:
+  * ServiceRecord{b0d3bf7 u0 ba.vrijemevoznje.app/org.chromium.content.app.SandboxedProcessService0:0}
+    intent={cmp=ba.vrijemevoznje.app/org.chromium.content.app.SandboxedProcessService0:0}
+    packageName=ba.vrijemevoznje.app
+    processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+    baseDir=/data/app/~~09OZ9EVauXHn6RCnKJWQEw==/com.google.android.webview-cQ-M_RTBleomtoYjJG4Zgg==/WebViewGoogle.apk
+    dataDir=/data/user/0/com.google.android.webview
+    app=ProcessRecord{19cd8e4 3749:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0}
+    isolationHostProc=ProcessRecord{19cd8e4 3749:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0}
+    mAllowWhileInUsePermissionInFgsReason=PROC_STATE_TOP
+    allowUiJobScheduling=false
+    recentCallingPackage=ba.vrijemevoznje.app
+    recentCallingUid=10192
+    allowStartForeground=PROC_STATE_TOP
+    startForegroundCount=0
+    infoAllowStartForeground=[callingPackage: ba.vrijemevoznje.app; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=ba.vrijemevoznje.app/org.chromium.content.app.SandboxedProcessService0:0 (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:37; startForegroundCount:0; bindFromPackage:null: isBindService:true]
+    createTime=-44s549ms startingBgTimeout=--
+    lastActivity=-43s18ms restartTime=-44s362ms createdFromFg=true
+    Bindings:
+    * IntentBindRecord{8b9f4b7 CREATE}:
+      intent={cmp=ba.vrijemevoznje.app/org.chromium.content.app.SandboxedProcessService0:0}
+      binder=android.os.BinderProxy@c472424
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{f258b8d ProcessRecord{c090f98 3637:ba.vrijemevoznje.app/u0a192}}
+        Per-process Connections:
+          ConnectionRecord{6c12da0 u0 CR IMP ba.vrijemevoznje.app/org.chromium.content.app.SandboxedProcessService0:0:@43086a3 flags=0x80000041}
+          ConnectionRecord{d8d371e u0 CR WPRI ba.vrijemevoznje.app/org.chromium.content.app.SandboxedProcessService0:0:@f74ef59 flags=0x80000021}
+    All Connections:
+      ConnectionRecord{6c12da0 u0 CR IMP ba.vrijemevoznje.app/org.chromium.content.app.SandboxedProcessService0:0:@43086a3 flags=0x80000041}
+      ConnectionRecord{d8d371e u0 CR WPRI ba.vrijemevoznje.app/org.chromium.content.app.SandboxedProcessService0:0:@f74ef59 flags=0x80000021}
+
+  * ServiceRecord{fe30987 u0 ba.vrijemevoznje.app/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService}
+    intent={cmp=ba.vrijemevoznje.app/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService}
+    packageName=ba.vrijemevoznje.app
+    processName=ba.vrijemevoznje.app
+    baseDir=/data/app/~~EWAC-CBOzkEumZQN5F9VMQ==/ba.vrijemevoznje.app-ItBhLrPhr0cX_Fr-QKbEDA==/base.apk
+    dataDir=/data/user/0/ba.vrijemevoznje.app
+    app=ProcessRecord{c090f98 3637:ba.vrijemevoznje.app/u0a192}
+    mAllowWhileInUsePermissionInFgsReason=PROC_STATE_TOP
+    allowUiJobScheduling=false
+    recentCallingPackage=ba.vrijemevoznje.app
+    recentCallingUid=10192
+    allowStartForeground=PROC_STATE_TOP
+    startForegroundCount=1
+    infoAllowStartForeground=[callingPackage: ba.vrijemevoznje.app; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=ba.vrijemevoznje.app/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:37; callerTargetSdkVersion:37; startForegroundCount:0; bindFromPackage:null: isBindService:true]
+    isForeground=true foregroundId=28351 types=00000008 foregroundNoti=Notification(channel=com.equimaps.capacitor_background_geolocation shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0xff1f4e9a vis=PRIVATE)
+    createTime=-43s599ms startingBgTimeout=--
+    lastActivity=-43s599ms restartTime=-43s599ms createdFromFg=true
+    Bindings:
+    * IntentBindRecord{f8f9142 CREATE}:
+      intent={cmp=ba.vrijemevoznje.app/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService}
+      binder=android.os.BinderProxy@96f2553
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{2e45e90 ProcessRecord{c090f98 3637:ba.vrijemevoznje.app/u0a192}}
+        Per-process Connections:
+          ConnectionRecord{f5855c6 u0 CR ba.vrijemevoznje.app/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService:@1243fa1 flags=0x1}
+    All Connections:
+      ConnectionRecord{f5855c6 u0 CR ba.vrijemevoznje.app/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService:@1243fa1 flags=0x1}
+
+  Connection bindings to services:
+  * ConnectionRecord{f5855c6 u0 CR ba.vrijemevoznje.app/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService:@1243fa1 flags=0x1}
+    binding=AppBindRecord{2e45e90 ba.vrijemevoznje.app/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService:ba.vrijemevoznje.app}
+    activity=ActivityRecord{d68c48c u0 ba.vrijemevoznje.app/.MainActivity t8}
+    conn=android.os.BinderProxy@1243fa1 flags=0x1
+  * ConnectionRecord{6c12da0 u0 CR IMP ba.vrijemevoznje.app/org.chromium.content.app.SandboxedProcessService0:0:@43086a3 flags=0x80000041}
+    binding=AppBindRecord{f258b8d ba.vrijemevoznje.app/org.chromium.content.app.SandboxedProcessService0:0:ba.vrijemevoznje.app}
+    conn=android.os.BinderProxy@43086a3 flags=0x80000041
+  * ConnectionRecord{d8d371e u0 CR WPRI ba.vrijemevoznje.app/org.chromium.content.app.SandboxedProcessService0:0:@f74ef59 flags=0x80000021}
+    binding=AppBindRecord{f258b8d ba.vrijemevoznje.app/org.chromium.content.app.SandboxedProcessService0:0:ba.vrijemevoznje.app}
+    conn=android.os.BinderProxy@f74ef59 flags=0x80000021

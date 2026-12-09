@@ -1,0 +1,57 @@
+[
+ {
+  "name": "GPS iz pozadinske usluge stiže u aplikaciju",
+  "ok": true,
+  "info": "{\"n\":21,\"hidden\":0,\"maxLag\":60}"
+ },
+ {
+  "name": "Pozadinska usluga s trajnom obavijesti radi",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "Tačke GPS-a obrađene i dok je ekran zaključan",
+  "ok": true,
+  "info": "skriveno obrađeno: 809, max kašnjenje 384 ms"
+ },
+ {
+  "name": "Vožnja upisana od polaska (zaključan)",
+  "ok": true,
+  "info": "vožnja od 16:02:58, polazak 16:02:57"
+ },
+ {
+  "name": "Pauza upisana od stajanja (zaključan)",
+  "ok": true,
+  "info": "pauza od 16:05:58, stao 16:05:58"
+ },
+ {
+  "name": "Ponovni polazak upisan (zaključan)",
+  "ok": true,
+  "info": "vožnja od 16:12:29"
+ },
+ {
+  "name": "Kod kuće: Odmor odmah od stajanja",
+  "ok": true,
+  "info": "odmor od 16:15:01, stigao 16:15:01"
+ },
+ {
+  "name": "Km po GPS-u (stvarno ~7,2 km)",
+  "ok": true,
+  "info": "7.13 km"
+ },
+ {
+  "name": "Putni nalog otvoren pri polasku",
+  "ok": true,
+  "info": "[{\"broj\":7,\"vrsta\":\"?\",\"otvoren\":\"16:02:58\",\"km0\":100000,\"zatvoren\":null}]"
+ },
+ {
+  "name": "Upozorenje se pokaže kao Android obavijest",
+  "ok": true,
+  "info": "pronađeno 1, ok perm=granted"
+ },
+ {
+  "name": "Uvoz kopije zamjenjuje podatke",
+  "ok": true,
+  "info": "{\"msg\":\"Uvezeno: 2 zapisa.\",\"ids\":[\"imp1\",\"imp2\"],\"plate\":\"KOP1\",\"nalozi\":[35]}"
+ }
+]

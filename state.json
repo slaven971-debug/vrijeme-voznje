@@ -1,0 +1,140 @@
+{
+ "t": {
+  "drive1": 1796832177785,
+  "stop1": 1796832358760,
+  "drive2": 1796832720586,
+  "home": 1796832901498,
+  "end": 1796833052245
+ },
+ "stats": {
+  "n": 834,
+  "hidden": 809,
+  "maxLag": 384
+ },
+ "state": {
+  "entries": [
+   {
+    "id": "mxgbih70saqep",
+    "type": "drive",
+    "start": 1796832178636,
+    "auto": true,
+    "odoKm": 100001,
+    "loc": {
+     "lat": 44.78066,
+     "lon": 17.191,
+     "acc": 5
+    },
+    "note": "BANJA LUKA (BA)"
+   },
+   {
+    "id": "mxgbrt0b6r4sd",
+    "type": "rest",
+    "start": 1796832358582,
+    "auto": true,
+    "odoKm": 100004,
+    "loc": {
+     "lat": 44.8046,
+     "lon": 17.191,
+     "acc": 5
+    },
+    "note": "BANJA LUKA (BA)"
+   },
+   {
+    "id": "mxgbupprqi9nz",
+    "type": "drive",
+    "start": 1796832749572,
+    "auto": true,
+    "odoKm": 100005,
+    "loc": {
+     "lat": 44.79109,
+     "lon": 17.191,
+     "acc": 5
+    },
+    "note": "BANJA LUKA (BA)"
+   },
+   {
+    "id": "mxgbyak4a1ile",
+    "type": "rest",
+    "start": 1796832901779,
+    "auto": true,
+    "odoKm": 100007,
+    "loc": {
+     "lat": 44.7722,
+     "lon": 17.191,
+     "acc": 5
+    },
+    "note": "BANJA LUKA (BA)"
+   }
+  ],
+  "profile": {
+   "name": "Test",
+   "plate": "TEST1"
+  },
+  "days": {},
+  "borders": [],
+  "km": {
+   "2026-12-09": {
+    "BA": 7134.44440539656
+   }
+  },
+  "opts": {
+   "auto": true,
+   "voice": true,
+   "wake": false
+  },
+  "updatedAt": 1796833054957,
+  "ture": [],
+  "odo": 7134.44440539656,
+  "pn": {
+   "cfg": {
+    "baza": {
+     "lat": 44.7722,
+     "lon": 17.191
+    },
+    "r": 300,
+    "sljedeci": 8,
+    "godina": 2026,
+    "marka": "Renault Master",
+    "sopstvena": "2,3",
+    "nosivost": "1,2",
+    "ukupna": "3,5",
+    "firma": "A&B šped d.o.o. Gradiška",
+    "mjesto": "Gradiška",
+    "daleko": 50
+   },
+   "nalozi": [
+    {
+     "id": "mxgbih773tkal",
+     "broj": 7,
+     "godina": 2026,
+     "vrsta": "?",
+     "otvoren": 1796832178636,
+     "km0": 100000,
+     "mjesto0": "BANJA LUKA (BA)",
+     "relacija": "",
+     "zatvoren": null,
+     "km1": null,
+     "mjesto1": "",
+     "maxKm": 4,
+     "granica": false
+    }
+   ],
+   "odo": {
+    "km": 100000,
+    "at": 0
+   },
+   "bazaT": 1796833007785,
+   "vanPitaj": false,
+   "vanNe": false
+  },
+  "sch": {
+   "days": {},
+   "inside": false,
+   "start": "2026-12-09",
+   "anchor": null,
+   "last": null,
+   "ask": false
+  },
+  "lastCC": "BA"
+ }
+}
