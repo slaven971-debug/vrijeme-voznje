@@ -956,8 +956,9 @@ function pnStajanje(since){
       $('pnPitaj').hidden=true;save();renderPN();
     }else{
       // baza je i kuća: tura se NE zatvara sama čim kamion stane.
-      // Pita se jednom poslije 10 min; sama se zatvara samo ako je kamion bio van BiH i stoji u bazi 3 h.
-      if(st>=10*M&&pnFlag('b',since)){
+      // Pita se samo za turu koja je bila van BiH (jednom, poslije 10 min); sama se zatvara ako ta tura stoji u bazi 3 h.
+      // Tura po BiH se u bazi ne dira: zatvara se samo dugmetom „Kraj ture ovdje“.
+      if(n.granica&&st>=10*M&&pnFlag('b',since)){
         $('pnKrajTxt').textContent='U bazi ste. Je li tura '+n.broj+' završena?';$('pnKraj').hidden=false;say('U bazi ste. Je li tura završena?');}
       if(n.granica&&st>=3*H&&!(n.nastavak&&n.nastavak>=since))zatvoriNalog(n,since,'baza');
     }
@@ -1706,10 +1707,16 @@ importFromHash();
 try{const P=pnS();let ch=false;
   if(P.odo&&P.odo.km!=null&&P.odo.km<1000&&!Number.isInteger(P.odo.km)){P.odo.km=Math.round(P.odo.km*1000);P.odo.razlika=null;ch=true;}
   P.nalozi.forEach(n=>{if(!n.zatvoren&&n.km0!=null&&n.km0<1000){const z=zadnjiKm();if(z!=null&&z>=1000){n.km0=z;ch=true;}}});
+  // tura zatvorena s 0 km u zadnja 24 h (pogrešan „kraj ture“ kod kuće): ponovo otvoriti
+  const zad=[...P.nalozi].sort((a,b)=>b.otvoren-a.otvoren)[0];
+  if(zad&&zad.vrsta==='T'&&zad.zatvoren&&zad.razlog==='kraj ture'&&zad.km0!=null&&zad.km1!=null&&zad.km1-zad.km0<=1&&Date.now()-zad.zatvoren<D&&!zad.poslano){
+    zad.zatvoren=null;zad.km1=null;zad.mjesto1='';zad.razlog='';if(state.pnNovi===zad.id)state.pnNovi=null;ch=true;}
+  // jednokratno: nalog od 9.12.2026 dobio broj 1 umjesto 36 (sljedeći broj se nije zapamtio)
+  P.nalozi.forEach(n=>{if(n.godina===2026&&n.broj===1&&dateKey(n.otvoren)==='2026-12-09'&&!P.nalozi.some(x=>x.godina===2026&&x.broj===36)){n.broj=36;if(P.cfg.sljedeci<=36)P.cfg.sljedeci=37;ch=true;}});
   if(ch)save();}catch(e){}
 renderOpts();renderAll();startGps();wake();nameMissing();
 // nova verzija: provjera svakih 5 min i pri povratku u aplikaciju; učitava se sama (podaci su u telefonu)
-const APP_VER='2026-12-09.4';$('appVer').textContent=APP_VER;
+const APP_VER='2026-12-09.5';$('appVer').textContent=APP_VER;
 async function provjeriVerziju(){
   if(!navigator.onLine||document.hidden)return;
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_VER='([^']+)'/);
