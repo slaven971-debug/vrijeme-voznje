@@ -372,7 +372,7 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
 
   <h2>Postavke</h2>
   <div class="set">
-    <label class="sw"><input type="checkbox" id="optAuto"><span>Automatski prepoznaj vožnju i stajanje<small>Kreneš: Vožnja. Staneš 2 min: pita. Bez odgovora 5 min: Pauza od trenutka stajanja. Ostali rad ili raspoloživost bez pomaka 30 min: pita; bez odgovora 10 min: Odmor.</small></span></label>
+    <label class="sw"><input type="checkbox" id="optAuto"><span>Automatski prepoznaj vožnju i stajanje<small>Kreneš: Vožnja. Staneš 2 min: pita. Bez odgovora 5 min: Pauza od trenutka stajanja. Nema GPS-a 5 min: pita; 10 min: Pauza od zadnje tačke. Poslije gašenja aplikacije na istom mjestu: Pauza od zadnje tačke. Ostali rad ili raspoloživost bez pomaka 30 min: pita; bez odgovora 10 min: Odmor.</small></span></label>
     <label class="sw"><input type="checkbox" id="optVoice"><span>Glasovna upozorenja<small>30 i 10 min prije isteka vožnje, kraj pauze, prelazak granice.</small></span></label>
     <label class="sw"><input type="checkbox" id="optWake"><span>Ekran uvijek upaljen<small>Dok je aplikacija otvorena. Telefon drži na punjaču.</small></span></label>
   </div>
@@ -584,6 +584,9 @@ let fix=null,prevFix=null,watchId=null,gpsErr='';
 let movingSinceOdo=null,movingSince=null,stoppedSince=null,prompted=false,dismissed=false,lastGeoTry=0;
 // mirovanje na Ostalom radu / Raspoloživosti: pitanje poslije 30 min, bez odgovora 10 min -> Odmor
 const IDLE_ASK=30*60e3,IDLE_WAIT=10*60e3,ALIVE_KEY='vrijeme-voznje-alive';
+// zadnja poznata GPS tačka (preživi gašenje aplikacije) i da li je aplikacija spavala poslije nje
+const LASTFIX_KEY='vrijeme-voznje-lastfix';
+let lastKnown=(()=>{try{return JSON.parse(localStorage.getItem(LASTFIX_KEY)||'null');}catch(e){return null;}})(),sleptSinceFix=true;
 let promptMode='stop',idleAt=null,idleAskedAt=null,idleDismissed=false,gapFrom=null;
 let aliveAt=(()=>{try{return +localStorage.getItem(ALIVE_KEY)||null;}catch(e){return null;}})();
 const placeCache={name:'',cc:'',lat:0,lon:0,t:0};
@@ -613,6 +616,11 @@ function onFix(p){
     }
   }
   fix.v=v||0;
+  // poslije rupe u GPS-u (zaključan telefon, ugašena aplikacija): ako je vozilo i dalje na istom mjestu, stoji od zadnje poznate tačke
+  const before=prevFix||lastKnown;
+  if(before&&f.t-before.t>2*M&&fix.v<=STOPPED_V&&geoDist(before,f)<300&&(!stoppedSince||before.t<stoppedSince))stoppedSince=before.t;
+  lastKnown={lat:f.lat,lon:f.lon,t:f.t};sleptSinceFix=false;
+  try{localStorage.setItem(LASTFIX_KEY,JSON.stringify(lastKnown));}catch(e){}
   try{pnNaFix();}catch(e){}
   autoDetect();
   maybeGeocode();
@@ -646,6 +654,14 @@ function autoDetect(){
         say('Upisana pauza od '+hhmm(stoppedSince)+'.');
       }else if(st>=2*M&&!prompted){prompted=true;showPrompt();}
     }
+  }else if(curType==='drive'&&!dismissed&&!sleptSinceFix&&now-fix.t>=5*M){
+    // zadnja tačka je bila u kretanju, a novih nema iako aplikacija radi: najvjerovatnije stoji (ugašen motor, zatvoren prostor)
+    movingSince=null;
+    if(now-fix.t>=10*M){
+      const t=Math.max(fix.t,cur.start+60e3);
+      setActivity('rest',t,{auto:true});
+      say('Nema GPS-a od '+hhmm(fix.t)+'. Upisana pauza.');
+    }else if(!prompted){prompted=true;stoppedSince=fix.t;showPrompt();}
   }
   idleCheck(now,cur);
 }
@@ -1823,7 +1839,7 @@ setInterval(()=>{
   renderLive();checkAlerts();
   const live=document.querySelector('[data-live="1"]');
   if(live){const c=mergeSegs(segs(Date.now())).pop();if(c)live.textContent=hm(Date.now()-c.start);}
-  {const n=Date.now();if(aliveAt&&n-aliveAt>2*M&&gapFrom==null)gapFrom=aliveAt;
+  {const n=Date.now();if(aliveAt&&n-aliveAt>2*M){sleptSinceFix=true;if(gapFrom==null)gapFrom=aliveAt;}
    if(!aliveAt||n-aliveAt>=30e3||gapFrom===aliveAt){aliveAt=n;try{localStorage.setItem(ALIVE_KEY,String(n));}catch(e){}}}
   autoDetect();
   if(++tick%15===0)renderChips();
