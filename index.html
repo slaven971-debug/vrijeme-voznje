@@ -200,8 +200,8 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
     <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnTura">Tura</button><button class="btn" id="pnLokal">Lokalno</button></div>
   </div>
   <div class="schask" id="pnVan" hidden>
-    <p>Van baze ste, a putni nalog nije otvoren. Je li ovo tura ili lokalna vožnja?</p>
-    <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnVanTura">Tura</button><button class="btn" id="pnVanLokal">Lokalno</button><button class="btn" id="pnVanNe">Nisam s kamionom</button></div>
+    <p id="pnVanTxt">Otvoren putni nalog kao tura. Ne morate ništa dirati; ako je lokalna vožnja, dodirnite Lokalno.</p>
+    <div class="row-btns" style="margin-top:0"><button class="btn primary" id="pnVanTura">U redu</button><button class="btn" id="pnVanLokal">Lokalno</button><button class="btn" id="pnVanNe">Nisam s kamionom</button></div>
   </div>
   <div class="schask" id="pnKraj" hidden>
     <p id="pnKrajTxt">Je li tura završena?</p>
@@ -322,6 +322,7 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
     <b id="pnKmNaslov"></b>
     <div class="hint" id="pnKmInfo" style="margin:6px 0 8px"></div>
     <div class="fgrid">
+      <label>Broj naloga<input id="pnBroj" inputmode="numeric"></label>
       <label>Početni km<input id="pnKm0" inputmode="numeric"></label>
       <label>Završni km<input id="pnKm1" inputmode="numeric"></label>
     </div>
@@ -900,23 +901,23 @@ function pnPolazak(t0){
   if(n.vrsta==='?'){$('pnPitaj').hidden=false;say('Tura ili lokalna vožnja?');}
 }
 // polazak koji aplikacija nije vidjela (telefon zaključan / aplikacija u pozadini):
-// prvi GPS položaj van baze poslije baze, a nalog nije otvoren -> pitaj
+// prvi GPS položaj van baze poslije baze, a nalog nije otvoren -> sam otvori turu (bez upisa), može se promijeniti kasnije
 function pnVanBaze(){
   const P=pnS(),c=P.cfg;if(!c.baza||!fix||fix.acc>100)return;
   if(naBazi(fix)){if(P.uBazi!==true||P.vanPitaj){P.uBazi=true;P.vanPitaj=false;save();renderPN();}return;}
   if(P.uBazi===undefined){const l=sorted().reverse().find(e=>e.loc);P.uBazi=!!(l&&naBazi(l.loc));}
   if(!P.uBazi||odBaze(fix)<Math.max(c.r,1000)/1000)return;
   P.uBazi=false;
-  if(!pnOtvoren()){P.vanPitaj=true;say('Van baze ste, a putni nalog nije otvoren. Tura ili lokalno?');}
+  if(!pnOtvoren()){
+    const cur=sorted().pop(),t0=cur&&cur.type==='drive'?cur.start:Date.now();
+    const n=otvoriNalog('T',t0);zatvoriLokalniZa(n);n.auto=true;P.vanPitaj=n.id;
+  }
   save();renderPN();
 }
 function pnVanOdgovor(vrsta){
-  const P=pnS();P.vanPitaj=false;
-  if(vrsta&&!pnOtvoren()){
-    const cur=sorted().pop(),t0=cur&&cur.type==='drive'?cur.start:Date.now();
-    const n=otvoriNalog(vrsta==='T'?'T':'?',t0);
-    if(vrsta==='T')zatvoriLokalniZa(n);else n.odgovor='L';
-  }
+  const P=pnS(),n=P.nalozi.find(x=>x.id===P.vanPitaj&&!x.zatvoren);P.vanPitaj=false;
+  if(n&&vrsta==='L'){n.vrsta='?';n.odgovor='L';}       // lokalno: pripaja se lokalnom nalogu po povratku u bazu
+  if(n&&vrsta===null){P.nalozi=P.nalozi.filter(x=>x.id!==n.id);if(P.cfg.sljedeci===n.broj+1)P.cfg.sljedeci--;}
   save();renderPN();
 }
 function pnNaFix(){
@@ -1082,6 +1083,8 @@ $('slipIn').addEventListener('change',async e=>{
   if(o.litre&&!$('slipLit').value)$('slipLit').value=String(o.litre).replace('.',',');
   if(o.valuta)$('slipVal').value=o.valuta;if(o.broj&&!$('slipBroj').value)$('slipBroj').value=o.broj;
 });
+// km su cijeli brojevi: „340.084“, „340,084“ i „340 084“ = 340084
+const pkm=v=>{const t=String(v||'').replace(/[\s.,']/g,'');return /^\d+$/.test(t)?+t:null;};
 const pnum=v=>{const x=parseFloat(String(v||'').replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:null;};
 $('slipSpremi').addEventListener('click',()=>{
   if(!slipNovi)return;
@@ -1124,7 +1127,8 @@ function renderPN(){
   $('pnTrenutni').innerHTML=(n?opisN(n):'Nema otvorene ture.')+(L?'<br><span class="sub">'+opisN(L)+'</span>':'')+'<br><span class="sub">Brojilo sada: '+(km!=null?km+' km':'nije upisano')+(P.cfg.baza?'':' · <b>baza nije postavljena</b>')+'</span>';
   $('pnKrajBtn').hidden=!n;
   $('pnPitaj').hidden=!(n&&n.vrsta==='?'&&!n.odgovor);
-  $('pnVan').hidden=!(P.vanPitaj&&!n);
+  const van=P.vanPitaj&&P.nalozi.find(x=>x.id===P.vanPitaj&&!x.zatvoren);
+  $('pnVan').hidden=!van;if(van)$('pnVanTxt').textContent='Otvoren putni nalog '+pnOznaka(van)+' kao tura'+(van.km0!=null?', početni km '+van.km0:'')+'. Ne morate ništa dirati. Broj i km se mogu ispraviti kasnije (dugme Km).';
   const nosl=(state.slipovi||[]).filter(s=>!s.poslano);
   $('slipNeposlani').hidden=!nosl.length;$('slipNeposlani').textContent='Pošalji slipove ('+nosl.length+')';
   const lst=[...P.nalozi].sort((a,b)=>b.otvoren-a.otvoren).slice(0,15);
@@ -1144,7 +1148,7 @@ $('pnLista').addEventListener('click',async e=>{
 });
 $('pnBazaBtn').addEventListener('click',()=>{if(!fix||Date.now()-fix.t>60e3){toast('GPS još nema položaj.');return;}pnS().cfg.baza={lat:+fix.lat.toFixed(6),lon:+fix.lon.toFixed(6)};save();renderPN();toast('Baza je zapamćena.');});
 $('pnSljedeci').addEventListener('change',e=>{const v=parseInt(e.target.value,10);if(v>0){pnS().cfg.sljedeci=v;save();renderPN();}});
-$('pnBrojiloBtn').addEventListener('click',()=>{const v=pnum($('pnBrojilo').value);if(v==null||v<0){toast('Upiši stanje brojila u km.');return;}
+$('pnBrojiloBtn').addEventListener('click',()=>{const v=pkm($('pnBrojilo').value);if(v==null||v<0){toast('Upiši stanje brojila u km.');return;}
   const st=odoKm();pnS().odo={km:v,at:state.odo||0,t:Date.now(),razlika:st!=null?Math.round(v-st):null};
   const n=pnOtvoren()||pnLokalni();if(n&&n.km0==null)n.km0=Math.round(v);
   save();renderPN();toast(st!=null?'Brojilo upisano. Razlika prema GPS-u: '+Math.round(v-st)+' km.':'Brojilo upisano.');$('pnBrojilo').value='';
@@ -1157,19 +1161,22 @@ function pnKmUredi(id,poruka){
   const prev=[...pnS().nalozi].filter(x=>x.id!==id&&x.zatvoren&&x.zatvoren<=n.otvoren&&x.km1!=null).sort((a,b)=>b.zatvoren-a.zatvoren)[0];
   $('pnKmNaslov').textContent='Km za PN '+pnOznaka(n);
   $('pnKmInfo').textContent=(poruka?poruka+' ':'')+(prev?'Prethodni nalog PN '+pnOznaka(prev)+' završio je na '+prev.km1+' km.':'');
-  $('pnKm0').value=n.km0!=null?n.km0:'';$('pnKm1').value=n.km1!=null?n.km1:'';$('pnKm1').disabled=!n.zatvoren;
+  $('pnBroj').value=n.broj;$('pnKm0').value=n.km0!=null?n.km0:'';$('pnKm1').value=n.km1!=null?n.km1:'';$('pnKm1').disabled=!n.zatvoren;
   $('pnKmEd').hidden=false;$('pnKmEd').scrollIntoView({behavior:'smooth',block:'center'});
 }
 $('pnKmOdustani').addEventListener('click',()=>{$('pnKmEd').hidden=true;pnKmId=null;});
 $('pnKmSpremi').addEventListener('click',()=>{
   const n=pnS().nalozi.find(x=>x.id===pnKmId);if(!n)return;
-  const k0=pnum($('pnKm0').value),k1=n.zatvoren?pnum($('pnKm1').value):n.km1;
+  const k0=pkm($('pnKm0').value),k1=n.zatvoren?pkm($('pnKm1').value):n.km1;
   if(k0==null||k0<0){toast('Upiši početni km.');return;}
   if(k1!=null&&k1<k0){toast('Završni km ne može biti manji od početnog.');return;}
   const d=Math.round(k0)-(n.km0!=null?n.km0:Math.round(k0));
   // dnevni km zapisani prije upisa brojila u ovom nalogu nosili su istu grešku
   const o=pnS().odo,doT=o&&o.t>n.otvoren&&(!n.zatvoren||o.t<=n.zatvoren)?o.t:null;
   if(d&&doT)state.entries.forEach(e=>{if(e.odoKm!=null&&e.start>=n.otvoren&&e.start<doT)e.odoKm+=d;});
+  const br=parseInt($('pnBroj').value,10);
+  if(br>0&&br!==n.broj){if(pnS().nalozi.some(x=>x.id!==n.id&&x.godina===n.godina&&x.broj===br)){toast('Nalog '+br+'/'+n.godina+' već postoji.');return;}
+    n.broj=br;if(pnS().cfg.sljedeci<=br)pnS().cfg.sljedeci=br+1;}
   n.km0=Math.round(k0);if(n.zatvoren)n.km1=k1!=null?Math.round(k1):null;
   $('pnKmEd').hidden=true;pnKmId=null;save();renderPN();
   toast('Km spremljeni'+(n.km1!=null?': '+(n.km1-n.km0)+' km.':'.'));
@@ -1671,6 +1678,11 @@ function importFromHash(){
 importFromHash();
 
 /* ---------- start ---------- */
+// popravka: brojilo upisano s tačkom (340.084) bilo je pročitano kao 340 km
+try{const P=pnS();let ch=false;
+  if(P.odo&&P.odo.km!=null&&P.odo.km<1000&&!Number.isInteger(P.odo.km)){P.odo.km=Math.round(P.odo.km*1000);P.odo.razlika=null;ch=true;}
+  P.nalozi.forEach(n=>{if(!n.zatvoren&&n.km0!=null&&n.km0<1000){const z=zadnjiKm();if(z!=null&&z>=1000){n.km0=z;ch=true;}}});
+  if(ch)save();}catch(e){}
 renderOpts();renderAll();startGps();wake();nameMissing();
 document.addEventListener('click',function first(){unlockAudio();document.removeEventListener('click',first);},{once:true});
 let tick=0;
