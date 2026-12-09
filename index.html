@@ -1678,6 +1678,11 @@ function importFromHash(){
 importFromHash();
 
 /* ---------- start ---------- */
+// popravka: brojilo upisano s tačkom (340.084) bilo je pročitano kao 340 km
+try{const P=pnS();let ch=false;
+  if(P.odo&&P.odo.km!=null&&P.odo.km<1000&&!Number.isInteger(P.odo.km)){P.odo.km=Math.round(P.odo.km*1000);P.odo.razlika=null;ch=true;}
+  P.nalozi.forEach(n=>{if(!n.zatvoren&&n.km0!=null&&n.km0<1000){const z=zadnjiKm();if(z!=null&&z>=1000){n.km0=z;ch=true;}}});
+  if(ch)save();}catch(e){}
 renderOpts();renderAll();startGps();wake();nameMissing();
 document.addEventListener('click',function first(){unlockAudio();document.removeEventListener('click',first);},{once:true});
 let tick=0;
