@@ -643,12 +643,14 @@ let kmDirty=false;
 setInterval(()=>{if(kmDirty){kmDirty=false;save();}},30e3);
 
 const STOPPED_V=1.2;
+const STOP_MIN=10e3;
 function autoDetect(){
   if(!state.opts.auto||!fix)return;
   const now=Date.now(),cur=sorted().pop(),curType=cur?cur.type:null;
   const MOVING=2.8,STOPPED=STOPPED_V; // m/s: 10 km/h, ~4 km/h
   const fresh=now-fix.t<60e3;
   if(fresh&&fix.v>=MOVING&&fix.acc<60){
+    if(stoppedSince&&fix.t-stoppedSince>=STOP_MIN)movingSince=null;
     stoppedSince=null;prompted=false;dismissed=false;resetIdle();
     if(!movingSince){movingSince=fix.t;movingSinceOdo=state.odo||0;movingFrom=prevFix||lastKnown||fix;}
     if(curType!=='drive'&&now-movingSince>=45e3){
@@ -657,8 +659,9 @@ function autoDetect(){
     }
   }else if(fix.v<=STOPPED){
     // a phone lying still may get few GPS updates: an old "stopped" fix still counts as stopped
-    movingSince=null;
     if(!stoppedSince)stoppedSince=fix.t;
+    // jedna tačka s brzinom 0 usred vožnje (greška GPS-a) ne prekida brojanje do polaska
+    if(now-stoppedSince>=STOP_MIN)movingSince=null;
     try{pnStajanje(stoppedSince);}catch(e){}
     if(curType==='drive'&&!dismissed){
       const st=now-stoppedSince;
