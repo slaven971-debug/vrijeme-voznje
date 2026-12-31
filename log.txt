@@ -1,0 +1,22 @@
+22:13:27 CDP connected, build 114
+22:14:03 start {"bg":"radi","stats":{"n":21,"hidden":0,"maxLag":167},"last":[{"t":1798755231318,"lt":1798755231278,"lat":44.7722,"lon":17.191,"acc":5,"spd":0,"vis":"visible"},{"t":1798755232662,"lt":1798755232625,"lat":44.7722,"lon":17.191,"acc":5,"spd":0,"vis":"visible"},{"t":1798755233636,"lt":1798755233626,"lat":44.7722,"lon":17.191,"acc":5,"spd":0,"vis":"visible"}],"hasNative":true}
+22:14:03 PASS GPS iz pozadinske usluge stiže u aplikaciju {"n":21,"hidden":0,"maxLag":167}
+22:14:04 PASS Pozadinska usluga s trajnom obavijesti radi 
+22:14:09 screen mWakefulness=Asleep
+22:14:09 vožnja 1 (zaključano)
+22:17:10 stajanje 6 min (zaključano)
+22:23:12 vožnja nazad (zaključano)
+22:26:12 kod kuće (zaključano)
+22:28:49 zapisi: drive@22:14:10, rest@22:17:12, drive@22:23:11, rest@22:26:12
+22:28:49 faze: drive1@22:14:09, stop1@22:17:10, drive2@22:23:12, home@22:26:12, end@22:28:43
+22:28:49 stats {"n":869,"hidden":842,"maxLag":1101}
+22:28:49 PASS Tačke GPS-a obrađene i dok je ekran zaključan skriveno obrađeno: 842, max kašnjenje 1101 ms
+22:28:49 PASS Vožnja upisana od polaska (zaključan) vožnja od 22:14:10, polazak 22:14:09
+22:28:49 PASS Pauza upisana od stajanja (zaključan) pauza od 22:17:12, stao 22:17:10
+22:28:49 PASS Ponovni polazak upisan (zaključan) vožnja od 22:23:11
+22:28:49 PASS Kod kuće: Odmor odmah od stajanja odmor od 22:26:12, stigao 22:26:12
+22:28:49 PASS Km po GPS-u (stvarno ~7,2 km) 7.08 km
+22:28:49 PASS Putni nalog otvoren pri polasku [{"broj":7,"vrsta":"?","otvoren":"22:14:10","km0":100000,"zatvoren":null}]
+22:28:55 PASS Upozorenje se pokaže kao Android obavijest pronađeno 1, ok perm=granted
+22:29:00 PASS Uvoz kopije zamjenjuje podatke {"msg":"Uvezeno: 2 zapisa.","ids":["imp1","imp2"],"plate":"KOP1","nalozi":[35]}
+22:29:03 sve provjere prošle

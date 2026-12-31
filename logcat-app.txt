@@ -1,0 +1,300 @@
+12-31 22:13:27.786  1042  1074 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.CallVolumePreferenceController
+12-31 22:13:27.786  1042  1074 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.zen.ZenModePreferenceController
+12-31 22:13:27.786  1042  1074 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.SpatialAudioParentPreferenceController
+12-31 22:13:27.786  1042  1074 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.notification.ClearCallingPreferenceController
+12-31 22:13:27.786  1042  1074 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.WorkSoundsPreferenceController
+12-31 22:13:27.787  1042  1074 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.notification.ClearCallingTogglePreferenceController
+12-31 22:13:27.787  1042  1074 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.notification.ClearCallingFooterPreferenceController
+12-31 22:13:27.796  1042  1074 W PrefControllerMixin: Skipping updateNonIndexableKeys due to empty key com.android.settings.notification.LockScreenNotificationPreferenceController@917661c
+12-31 22:13:27.968  1042  1074 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.BubbleNotificationIllustrationPreferenceController
+12-31 22:13:27.968  1042  1074 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.BubbleNotificationPreferenceController
+12-31 22:13:28.212  1393  3920 I NearbyDiscovery: DiscoveryController, showNotification, itemSize=0 [CONTEXT service_id=265 ]
+12-31 22:13:28.212  1393  3920 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-31 22:13:28.415  1606  2051 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+12-31 22:13:28.415  1606  2051 W AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-31 22:13:29.210  1444  3284 V Backup  : [G1ModuleInitIntentOperation] BbG1 notifications disabled by flag
+12-31 22:13:29.210  1444  3284 V Backup  : [NoBackupNotification] Disabled, not scheduling
+12-31 22:13:29.340  1606  2051 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+12-31 22:13:29.340  1606  2051 W AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-31 22:13:29.430  1606  2051 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+12-31 22:13:29.436  1606  2051 W AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-31 22:13:29.580  4402  4500 I SnapshotHandler: Unable to retrieve flag snapshot for com.google.android.libraries.notifications.platform#com.google.android.apps.messaging, using defaults.
+12-31 22:13:29.738   518   518 I NotificationService: Cannot find enqueued record for key: 0|com.google.android.googlequicksearchbox|-307962363|null|10132
+12-31 22:13:29.954  1393  3692 V Backup  : [BackupAccountNotifier] Handling new intent. Show notification: true
+12-31 22:13:30.323  1393  3554 V Backup  : [BackupAccountNotifier] Handling new intent. Show notification: true
+12-31 22:13:30.610  1393  3920 I NearbyDiscovery: DiscoveryController, showNotification, itemSize=0 [CONTEXT service_id=265 ]
+12-31 22:13:30.610  1393  3920 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-31 22:13:31.004  1393  1393 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.nearby.exposurenotification.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps }
+12-31 22:13:31.007  1393  1393 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.nearby.exposurenotification.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps }
+12-31 22:13:31.221  4163  4231 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: Notifications,package: com.android.settings}
+12-31 22:13:31.236  4163  4231 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: Display options for hidden notifications,package: com.android.settings}
+12-31 22:13:31.312  4163  4231 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: Flash notifications,package: com.android.settings}
+12-31 22:13:31.601  1627  2438 W ModernMediaScanner: Failed to apply ContentProviderOperation(type=insert uri=content://media/internal/file values={instance_id=null, compilation=null, disc_number=null, duration=3000, is_ringtone=1, album_artist=null, resolution=null, orientation=null, artist=<unknown>, author=null, height=null, is_drm=0, is_audiobook=0, date_modified=1720722121, writer=null, composer=null, _modifier=3, is_recording=0, datetaken=null, mime_type=audio/ogg, is_notification=0, bitrate=80000, cd_track_number=null, xmp=[], year=null, _data=/product/media/audio/ringtones/Andromeda.ogg, _size=24973, album=ringtones, genre=null, is_alarm=0, title=Andromeda, track=null, width=null, is_music=0, document_id=null, is_podcast=0, capture_framerate=null, num_tracks=1, original_document_id=null, media_type=2} exceptionAllowed)
+12-31 22:13:32.543  1393  3920 I NearbyDiscovery: DiscoveryController, showNotification, itemSize=0 [CONTEXT service_id=265 ]
+12-31 22:13:32.543  1393  3920 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-31 22:13:32.558  1444  3376 I Pay     : Requested immediate check to see whether to show pay module downloading complete notification. [CONTEXT service_id=198 ]
+12-31 22:13:33.006  1444  3376 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:13:33.029  1444  3376 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:13:36.031   518   518 W NotificationHistory: Attempted to add notif for locked/gone/disabled user 0
+12-31 22:13:36.032  1606  2051 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+12-31 22:13:36.033  1606  2051 W AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-31 22:13:36.356  1444  3451 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:13:36.858  1444  3455 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:13:36.858  1444  3455 W Pay     : No account found on the task or the device. Notification task will not be rescheduled. [CONTEXT service_id=198 ]
+12-31 22:13:37.664  1042  2128 D VolumeSliceHelper: Registering uri for broadcast relay: content://com.android.settings.slices/action/notification_volume
+12-31 22:13:37.668  1042  2128 D SettingsSliceProvider: Built slice (content://com.android.settings.slices/action/notification_volume) in: 5
+12-31 22:13:37.773  1606  2574 I AiAiCaptions: Enable com.google.android.apps.miphone.aiai.captions.notificationbroadcastreceiver.CaptionsNotificationBroadcastReceiver
+12-31 22:13:37.918  1627  2438 W ModernMediaScanner: Failed to apply ContentProviderOperation(type=insert uri=content://media/internal/file values={instance_id=null, compilation=null, disc_number=null, duration=10170, is_ringtone=1, album_artist=null, resolution=null, orientation=null, artist=<unknown>, author=null, height=null, is_drm=0, is_audiobook=0, date_modified=1720722121, writer=null, composer=null, _modifier=3, is_recording=0, datetaken=null, mime_type=audio/ogg, is_notification=0, bitrate=192000, cd_track_number=null, xmp=[], year=null, _data=/product/media/audio/ringtones/Perseus.ogg, _size=236343, album=ringtones, genre=null, is_alarm=0, title=Perseus, track=null, width=null, is_music=0, document_id=null, is_podcast=0, capture_framerate=null, num_tracks=1, original_document_id=null, media_type=2} exceptionAllowed)
+12-31 22:13:37.918  1627  2438 W ModernMediaScanner: Failed to apply ContentProviderOperation(type=insert uri=content://media/internal/file values={instance_id=null, compilation=null, disc_number=null, duration=3498, is_ringtone=1, album_artist=null, resolution=null, orientation=null, artist=<unknown>, author=null, height=null, is_drm=0, is_audiobook=0, date_modified=1720722121, writer=null, composer=null, _modifier=3, is_recording=0, datetaken=null, mime_type=audio/ogg, is_notification=0, bitrate=80000, cd_track_number=null, xmp=[], year=null, _data=/product/media/audio/ringtones/CanisMajor.ogg, _size=31133, album=ringtones, genre=null, is_alarm=0, title=Canis Major, track=null, width=null, is_music=0, document_id=null, is_podcast=0, capture_framerate=null, num_tracks=1, original_document_id=null, media_type=2} exceptionAllowed)
+12-31 22:13:38.471  1627  2438 W ModernMediaScanner: Failed to apply ContentProviderOperation(type=insert uri=content://media/internal/file values={instance_id=null, compilation=null, disc_number=null, duration=1000, is_ringtone=0, album_artist=null, resolution=null, orientation=null, artist=pdx, author=null, height=null, is_drm=0, is_audiobook=0, date_modified=1720722121, writer=null, composer=null, _modifier=3, is_recording=0, datetaken=null, mime_type=audio/ogg, is_notification=1, bitrate=80000, cd_track_number=2dB214a, xmp=[], year=null, _data=/product/media/audio/notifications/arcturus.ogg, _size=7908, album=notifications, genre=null, is_alarm=0, title=Arcturus, track=null, width=null, is_music=0, document_id=null, is_podcast=0, capture_framerate=null, num_tracks=1, original_document_id=null, media_type=2} exceptionAllowed)
+12-31 22:13:38.498  1627  2438 W MediaProvider: Didn't find any volume for getVolume(/product/media/audio/notifications/pixiedust.ogg)
+12-31 22:13:38.499  1627  2438 I MediaProvider: Open with lower FS for /product/media/audio/notifications/pixiedust.ogg. Uid: 10183
+12-31 22:13:41.100  1798  2226 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:41.308  4402  4514 W BugleAction: cksi: Jibe SDK Service not available. Is the Jibe SDK service running? Did you call connect() and wait for the notification before calling an API function?
+12-31 22:13:41.457  1798  2210 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:42.096  1798  2226 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:42.312  4163  4801 W RankingPostProcessor: A card with invalid score: content://com.google.android.settings.intelligence.modules.contextualcards.slices/suggestion/com.android.settings/com.android.settings.notification.zen.ZenSuggestionActivity
+12-31 22:13:43.801  4402  4506 W BugleAction: cksi: Jibe SDK Service not available. Is the Jibe SDK service running? Did you call connect() and wait for the notification before calling an API function?
+12-31 22:13:44.250  1798  2246 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:44.836  1729  2870 W YouTubeMusic: Could not register for notifications with InnerTube: 
+12-31 22:13:46.023   518   518 V NotificationListeners: enabling notification listener for 0: ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener}
+12-31 22:13:46.024   518   518 V NotificationListeners: Not registering ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener} is already bound
+12-31 22:13:46.024   518   518 V NotificationListeners: enabling notification listener for 0: ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService}
+12-31 22:13:46.025   518   518 V NotificationListeners: Not registering ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService} is already bound
+12-31 22:13:46.025   518   518 V NotificationAssistants: enabling notification assistant for 0: ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationAssistantService}
+12-31 22:13:46.025   518   518 V NotificationAssistants: Not registering ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationAssistantService} is already bound
+12-31 22:13:46.553  1729  2870 W YouTubeMusic: Could not register for notifications with InnerTube: 
+12-31 22:13:46.578  1393  1393 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.nearby.exposurenotification.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps }
+12-31 22:13:47.168  4402  4515 W BugleAction: cksi: Jibe SDK Service not available. Is the Jibe SDK service running? Did you call connect() and wait for the notification before calling an API function?
+12-31 22:13:48.043  1042  1061 D SliceBuilder: Creating slice for: com.android.settings.notification.MediaVolumePreferenceController
+12-31 22:13:48.045  1042  1061 D SliceBuilder: Creating slice for: com.android.settings.notification.MediaVolumePreferenceController
+12-31 22:13:48.051  1042  1061 D SliceBuilder: Creating slice for: com.android.settings.notification.CallVolumePreferenceController
+12-31 22:13:48.107  4402  4523 W BugleAction: cksi: Jibe SDK Service not available. Is the Jibe SDK service running? Did you call connect() and wait for the notification before calling an API function?
+12-31 22:13:48.110  1042  1061 D SliceBuilder: Creating slice for: com.android.settings.notification.SeparateRingVolumePreferenceController
+12-31 22:13:48.130  1042  1061 D SliceBuilder: Creating slice for: com.android.settings.notification.NotificationVolumePreferenceController
+12-31 22:13:48.133  1042  1061 D SliceBuilder: Creating slice for: com.android.settings.notification.AlarmVolumePreferenceController
+12-31 22:13:48.146  1042  1073 D SliceBuilder: Creating slice for: com.android.settings.notification.NotificationVolumePreferenceController
+12-31 22:13:48.152  1042  1073 D SliceBuilder: Creating slice for: com.android.settings.notification.SeparateRingVolumePreferenceController
+12-31 22:13:48.155  1042  1073 D SliceBuilder: Creating slice for: com.android.settings.notification.AlarmVolumePreferenceController
+12-31 22:13:48.256  1042  2128 D SettingsSliceProvider: content://com.android.settings.slices/action/notification_volume loaded from cache
+12-31 22:13:48.391  1042  4240 D VolumeSliceHelper: Unregistering uri broadcast relay: content://com.android.settings.slices/action/notification_volume
+12-31 22:13:48.435  1042  2128 D VolumeSliceHelper: Registering uri for broadcast relay: content://com.android.settings.slices/action/notification_volume
+12-31 22:13:48.435  1042  2128 D SettingsSliceProvider: Built slice (content://com.android.settings.slices/action/notification_volume) in: 1
+12-31 22:13:48.445  4402  4507 W BugleAction: cksi: Jibe SDK Service not available. Is the Jibe SDK service running? Did you call connect() and wait for the notification before calling an API function?
+12-31 22:13:49.005  1798  2246 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:49.482  1729  2870 W YouTubeMusic: Could not register for notifications with InnerTube: 
+12-31 22:13:49.646  1798  2210 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:49.747  1798  2246 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:49.825  4402  4507 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.apps.messaging
+12-31 22:13:49.976  1798  2241 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:50.332  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.display.AmbientDisplayNotificationsPreferenceController
+12-31 22:13:50.354  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.display.AmbientDisplayNotificationsPreferenceController
+12-31 22:13:50.354  1042  4240 W PrefControllerMixin: Skipping updateNonIndexableKeys due to empty key com.android.settings.notification.LockScreenNotificationPreferenceController@34b6669
+12-31 22:13:50.360  1798  2210 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:50.362  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.NotificationVibrationTogglePreferenceController
+12-31 22:13:50.362  1042  1073 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.NotificationVibrationTogglePreferenceController
+12-31 22:13:50.368  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.RemoteVolumeGroupController
+12-31 22:13:50.368  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.CallVolumePreferenceController
+12-31 22:13:50.369  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.zen.ZenModePreferenceController
+12-31 22:13:50.369  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.SpatialAudioParentPreferenceController
+12-31 22:13:50.369  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.notification.ClearCallingPreferenceController
+12-31 22:13:50.369  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.WorkSoundsPreferenceController
+12-31 22:13:50.373  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.BubbleNotificationIllustrationPreferenceController
+12-31 22:13:50.373  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.BubbleNotificationPreferenceController
+12-31 22:13:50.374  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.notification.ClearCallingTogglePreferenceController
+12-31 22:13:50.374  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.notification.ClearCallingFooterPreferenceController
+12-31 22:13:50.406  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.gestures.SwipeToNotificationPreferenceController
+12-31 22:13:50.478  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsPreferenceController
+12-31 22:13:50.524  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.applications.specialaccess.notificationaccess.NotificationAccessScreenPreferenceController
+12-31 22:13:50.549  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.applications.specialaccess.notificationaccess.NotificationAccessController
+12-31 22:13:50.607  1042  4998 D VolumeSliceHelper: Unregistering uri broadcast relay: content://com.android.settings.slices/action/notification_volume
+12-31 22:13:50.619  1042  4240 W PrefControllerMixin: Skipping updateNonIndexableKeys due to empty key com.android.settings.notification.LockScreenNotificationPreferenceController@b5e725d
+12-31 22:13:50.670  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.ConversationListSummaryPreferenceController
+12-31 22:13:50.670  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.BubbleSummaryNotificationPreferenceController
+12-31 22:13:50.670  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.applications.specialaccess.notificationaccess.NotificationAccessController
+12-31 22:13:50.670  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.RedactNotificationPreferenceController
+12-31 22:13:50.670  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.RedactNotificationPreferenceController
+12-31 22:13:50.671  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.NotificationVibrationTogglePreferenceController
+12-31 22:13:50.671  1042  4240 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.NotificationVibrationTogglePreferenceController
+12-31 22:13:50.672  4402  4507 W BugleAction: cksi: Jibe SDK Service not available. Is the Jibe SDK service running? Did you call connect() and wait for the notification before calling an API function?
+12-31 22:13:50.706  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.zen.ZenModePreferenceController
+12-31 22:13:50.706  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.ShowOnlyUnseenNotificationsOnLockscreenPreferenceController
+12-31 22:13:50.706  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsPreferenceController
+12-31 22:13:50.706  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.SnoozeNotificationPreferenceController
+12-31 22:13:50.706  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.BadgingNotificationPreferenceController
+12-31 22:13:50.706  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.PulseNotificationPreferenceController
+12-31 22:13:50.715  1798  2246 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:50.953  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.SpatialAudioPreferenceController
+12-31 22:13:50.970  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.SpatialAudioWiredHeadphonesController
+12-31 22:13:51.022  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.RemoteVolumeGroupController
+12-31 22:13:51.022  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.CallVolumePreferenceController
+12-31 22:13:51.028  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.zen.ZenModePreferenceController
+12-31 22:13:51.028  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.SpatialAudioParentPreferenceController
+12-31 22:13:51.028  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.notification.ClearCallingPreferenceController
+12-31 22:13:51.028  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.WorkSoundsPreferenceController
+12-31 22:13:51.059  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsIntroPreferenceController
+12-31 22:13:51.060  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationIllustrationPreferenceController
+12-31 22:13:51.060  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CameraFlashNotificationPreferenceController
+12-31 22:13:51.060  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ScreenFlashNotificationPreferenceController
+12-31 22:13:51.060  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsPreviewPreferenceController
+12-31 22:13:51.060  1042  1073 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsFooterPreferenceController
+12-31 22:13:51.139  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.BubbleNotificationIllustrationPreferenceController
+12-31 22:13:51.140  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.BubbleNotificationPreferenceController
+12-31 22:13:51.166  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.notification.ClearCallingTogglePreferenceController
+12-31 22:13:51.166  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.notification.ClearCallingFooterPreferenceController
+12-31 22:13:51.268  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.gestures.SwipeToNotificationPreferenceController
+12-31 22:13:51.271  1042  4240 W SettingsPrefController: Skipping updateNonIndexableKeys, key already in list. com.android.settings.gestures.SwipeToNotificationPreferenceController@7d36433
+12-31 22:13:51.317  1042  4240 V SettingsSearchProvider: com.android.settings.notification.SoundWorkSettings$1@ea4cd1f tried to add an empty non-indexable key
+12-31 22:13:51.326  4256  4303 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications#com.google.android.googlequicksearchbox
+12-31 22:13:51.336  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsPreferenceController
+12-31 22:13:51.535  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.applications.specialaccess.notificationaccess.NotificationAccessScreenPreferenceController
+12-31 22:13:51.716  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.applications.specialaccess.notificationaccess.NotificationAccessController
+12-31 22:13:51.799  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.ConversationListSummaryPreferenceController
+12-31 22:13:51.799  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.BubbleSummaryNotificationPreferenceController
+12-31 22:13:51.799  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.applications.specialaccess.notificationaccess.NotificationAccessController
+12-31 22:13:51.799  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.RedactNotificationPreferenceController
+12-31 22:13:51.799  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.RedactNotificationPreferenceController
+12-31 22:13:51.799  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.zen.ZenModePreferenceController
+12-31 22:13:51.799  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.ShowOnlyUnseenNotificationsOnLockscreenPreferenceController
+12-31 22:13:51.799  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsPreferenceController
+12-31 22:13:51.799  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.SnoozeNotificationPreferenceController
+12-31 22:13:51.799  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.BadgingNotificationPreferenceController
+12-31 22:13:51.799  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.PulseNotificationPreferenceController
+12-31 22:13:51.862  4256  4318 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.googlequicksearchbox
+12-31 22:13:51.885  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.SpatialAudioPreferenceController
+12-31 22:13:51.885  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.notification.SpatialAudioWiredHeadphonesController
+12-31 22:13:52.675  1798  2226 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:53.095  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsIntroPreferenceController
+12-31 22:13:53.095  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationIllustrationPreferenceController
+12-31 22:13:53.095  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CameraFlashNotificationPreferenceController
+12-31 22:13:53.095  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ScreenFlashNotificationPreferenceController
+12-31 22:13:53.095  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsPreviewPreferenceController
+12-31 22:13:53.095  1042  4240 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsFooterPreferenceController
+12-31 22:13:53.166  1798  2210 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:53.256  4402  5085 I cr_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@8851c5d
+12-31 22:13:53.631  1798  2241 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:53.816  2352  2641 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.dialer
+12-31 22:13:53.867  1798  2246 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:13:54.132   518  2344 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.nearby.exposurenotification.WakeUpService in 10999ms for connection
+12-31 22:13:54.238   518  1698 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.nearby.exposurenotification.service.ExposureMatchingService in 140894ms for start-requested
+12-31 22:13:54.238   518  1698 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.nearby.exposurenotification.service.ExposureNotificationInternalService in 240893ms for start-requested
+12-31 22:13:55.316   518   518 V NotificationListeners: enabling notification listener for 0: ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener}
+12-31 22:13:55.316   518   518 V NotificationListeners: Not registering ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener} is already bound
+12-31 22:13:55.316   518   518 V NotificationListeners: enabling notification listener for 0: ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService}
+12-31 22:13:55.316   518   518 V NotificationListeners: Not registering ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService} is already bound
+12-31 22:13:55.316   518   518 V NotificationAssistants: enabling notification assistant for 0: ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationAssistantService}
+12-31 22:13:55.316   518   518 V NotificationAssistants: Not registering ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationAssistantService} is already bound
+12-31 22:13:56.788  5174  5268 I NearbySharing: Cancelling in use notification [CONTEXT service_id=194 ]
+12-31 22:13:56.790  5174  5268 I NearbySharing: Cancelling in use notification [CONTEXT service_id=194 ]
+12-31 22:13:56.811  5174  5268 I NearbySharing: Cancelling in use notification [CONTEXT service_id=194 ]
+12-31 22:13:56.816  5174  5268 I NearbySharing: Cancelling in use notification [CONTEXT service_id=194 ]
+12-31 22:13:56.944  5174  5268 I NearbySharing: Cancelling in use notification [CONTEXT service_id=194 ]
+12-31 22:13:57.373  5174  5215 I NearbySharing: Cancelling in use notification [CONTEXT service_id=194 ]
+12-31 22:13:57.468  5174  5215 I NearbySharing: Cancelling in use notification [CONTEXT service_id=194 ]
+12-31 22:13:57.637  5174  5395 I NearbyDiscovery: DiscoveryController, showNotification, itemSize=0 [CONTEXT service_id=265 ]
+12-31 22:13:57.639  5174  5395 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-31 22:13:59.128  5174  5395 I NearbyDiscovery: DiscoveryController, showNotification, itemSize=0 [CONTEXT service_id=265 ]
+12-31 22:13:59.128  5174  5395 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-31 22:14:03.080  5248  5510 V Backup  : [G1ModuleInitIntentOperation] BbG1 notifications disabled by flag
+12-31 22:14:03.081  5248  5348 V Backup  : [NoBackupNotification] Disabled, not scheduling
+12-31 22:14:03.167  5174  5372 V Backup  : [BackupAccountNotifier] Handling new intent. Show notification: true
+12-31 22:14:03.169  5174  5372 V Backup  : [BackupAccountNotifier] Handling new intent. Show notification: true
+12-31 22:14:03.992  5174  5395 I NearbyDiscovery: DiscoveryController, showNotification, itemSize=0 [CONTEXT service_id=265 ]
+12-31 22:14:03.992  5174  5395 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-31 22:14:04.648   831   831 W FrameTracker: Missed App frame:UNKNOWN: 88, 7427, 0, CUJ=J<NOTIFICATION_SHADE_EXPAND_COLLAPSE::Expand>
+12-31 22:14:04.653   831   831 W FrameTracker: Missed SF frame:UNKNOWN: 88, 7427, 0, CUJ=J<NOTIFICATION_SHADE_EXPAND_COLLAPSE::Expand>
+12-31 22:14:04.653   831   831 W FrameTracker: Missing HWUI jank callback for vsyncId: 7427, CUJ=J<NOTIFICATION_SHADE_EXPAND_COLLAPSE::Expand>
+12-31 22:14:04.653   831   831 W FrameTracker: Missed App frame:UNKNOWN: 88, 7450, 444649366, CUJ=J<NOTIFICATION_SHADE_EXPAND_COLLAPSE::Expand>
+12-31 22:14:04.653   831   831 W FrameTracker: Missed SF frame:UNKNOWN: 88, 7450, 444649366, CUJ=J<NOTIFICATION_SHADE_EXPAND_COLLAPSE::Expand>
+12-31 22:14:04.791  5248  5348 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:14:04.795  5248  5348 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:14:04.797  5248  5348 I Pay     : Requested immediate check to see whether to show pay module downloading complete notification. [CONTEXT service_id=198 ]
+12-31 22:14:05.433  5248  5385 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:14:05.434  5248  5385 W Pay     : No account found on the task or the device. Notification task will not be rescheduled. [CONTEXT service_id=198 ]
+12-31 22:14:05.469  5248  5385 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:14:07.309   518   518 W Looper  : Slow delivery took 202ms main h=com.android.server.notification.NotificationManagerService$WorkerHandler c=null m=8
+12-31 22:14:07.695  1729  2870 W YouTubeMusic: Could not register for notifications with InnerTube: 
+12-31 22:14:07.715  5174  5268 I NearbySharing: Cancelling in use notification [CONTEXT service_id=194 ]
+12-31 22:14:07.716  5174  5268 I NearbySharing: Cancelling in use notification [CONTEXT service_id=194 ]
+12-31 22:14:09.498  4402  4515 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.apps.messaging
+12-31 22:14:09.542  4256  4303 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.googlequicksearchbox
+12-31 22:14:09.722  1798  2246 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:14:09.788  4402  4522 W BugleAction: cksi: Jibe SDK Service not available. Is the Jibe SDK service running? Did you call connect() and wait for the notification before calling an API function?
+12-31 22:14:09.854  4402  4523 W BugleAction: cksi: Jibe SDK Service not available. Is the Jibe SDK service running? Did you call connect() and wait for the notification before calling an API function?
+12-31 22:14:09.977  1798  2241 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:14:10.205  2352  2641 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.dialer
+12-31 22:14:15.631  5174  5375 I PTCommittedOperation: Receive new configuration for com.google.android.gms.notifications
+12-31 22:14:15.634  5248  5332 I MlBenchmarkInstaller: COMMITTED Extra package name: com.google.android.gms.notifications [CONTEXT service_id=340 ]
+12-31 22:14:15.643  5174  5686 W PhenotypeConfigurationU: Update for unknown DeviceConfig package com.google.android.gms.notifications [CONTEXT service_id=204 ]
+12-31 22:14:15.643  5174  5686 W PhenotypeConfigurationU: bwix: No package exists for config package: com.google.android.gms.notifications
+12-31 22:14:15.807  5174  5174 W ProximityAuth: [PhoneHubNotificationProcessor] shutdown(): context is null.
+12-31 22:14:16.497  5248  5384 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:14:16.598   518   518 V ConditionProviders: binding: Intent { act=android.service.notification.ConditionProviderService cmp=com.google.android.gms/com.google.android.location.settings.DrivingConditionProvider (has extras) }
+12-31 22:14:18.438  4402  4526 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.apps.messaging
+12-31 22:14:18.508  1798  2226 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:14:19.095  4256  4318 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.googlequicksearchbox
+12-31 22:14:19.125  1798  2241 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:14:19.381  1798  2210 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:14:19.669  4402  4523 W BugleAction: cksi: Jibe SDK Service not available. Is the Jibe SDK service running? Did you call connect() and wait for the notification before calling an API function?
+12-31 22:14:20.236  1798  2241 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:14:20.575  5248  5384 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:14:20.689  2352  2640 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.dialer
+12-31 22:14:23.391  1729  2870 W YouTubeMusic: Could not register for notifications with InnerTube: 
+12-31 22:14:23.755  1798  2745 W BlobLobber: Notification for download id 13 which we didn't know or failed
+12-31 22:14:25.604  5248  5382 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:14:30.735  4402  4523 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.apps.messaging
+12-31 22:14:30.870  1798  2226 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:14:31.021  4402  4523 W BugleAction: cksi: Jibe SDK Service not available. Is the Jibe SDK service running? Did you call connect() and wait for the notification before calling an API function?
+12-31 22:14:31.032  4256  4318 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.googlequicksearchbox
+12-31 22:14:31.132  1798  2241 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:14:33.333  2352  2610 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.dialer
+12-31 22:14:33.411  1798  2246 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:14:33.590  5248  5385 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:14:56.837   396   773 D AudioFlinger: Client defaulted notificationFrames to 2180 for frameCount 4360
+12-31 22:14:57.663  5248  5997 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:14:57.669  5248  5997 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:14:57.670  5248  5997 I Pay     : Requested immediate check to see whether to show pay module downloading complete notification. [CONTEXT service_id=198 ]
+12-31 22:14:57.764  5248  5385 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:14:57.764  5248  5385 W Pay     : No account found on the task or the device. Notification task will not be rescheduled. [CONTEXT service_id=198 ]
+12-31 22:14:58.239  5248  5382 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:19:11.308  4402  4518 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.apps.messaging
+12-31 22:19:11.396  1729  2870 W YouTubeMusic: Could not register for notifications with InnerTube: 
+12-31 22:19:11.494  1729  2870 W YouTubeMusic: Could not register for notifications with InnerTube: 
+12-31 22:19:11.525  1798  6223 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:19:11.595  1798  2246 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:19:11.754  4402  6246 W BugleAction: cksi: Jibe SDK Service not available. Is the Jibe SDK service running? Did you call connect() and wait for the notification before calling an API function?
+12-31 22:19:11.781  1798  2241 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:19:11.856  4256  6258 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.googlequicksearchbox
+12-31 22:19:11.946  1798  2226 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-31 22:19:12.010  2352  6211 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.notifications.platform#com.google.android.dialer
+12-31 22:19:12.286  5248  5384 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+12-31 22:19:13.281  1729  2870 W YouTubeMusic: Could not register for notifications with InnerTube: 
+12-31 22:19:13.364   396   773 D AudioFlinger: Client defaulted notificationFrames to 2180 for frameCount 4360
+12-31 22:19:15.914  1729  2870 W YouTubeMusic: Could not register for notifications with InnerTube: 
+12-31 22:19:21.286  1729  2870 W YouTubeMusic: Could not register for notifications with InnerTube: 
+12-31 22:22:13.355   396  1285 D AudioFlinger: Client defaulted notificationFrames to 2180 for frameCount 4360
+12-31 22:23:06.004   518   533 W ActivityManager: Scheduling restart of crashed service com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService in 1000ms for connection
+12-31 22:23:07.010   518   548 I ActivityManager: Start proc 6443:com.android.chrome/u0a150 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+12-31 22:23:57.849   396  1198 D AudioFlinger: Client defaulted notificationFrames to 2180 for frameCount 4360
+12-31 22:27:14.478   396  3772 D AudioFlinger: Client defaulted notificationFrames to 2180 for frameCount 4360
+12-31 22:28:43.812  5174  5799 I NearbySharing: Cancelling in use notification [CONTEXT service_id=194 ]
+12-31 22:28:51.523   518   518 D FlashNotifController: requestStartFlashNotification
+12-31 22:28:51.523   518   518 I FlashNotifController: startFlashNotification: type=1, tag=android
+12-31 22:28:51.523   518   518 D FlashNotifController: Flash notification is disabled
+12-31 22:28:51.523   518   518 W NotificationHistory: Attempted to add notif for locked/gone/disabled user 0
+12-31 22:28:51.526  1606  2051 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+12-31 22:28:51.527  1606  2051 W AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-31 22:28:51.551   518   900 I MediaFocusControl: requestAudioFocus() from uid/pid 10167/831 AA=USAGE_NOTIFICATION/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@e85d3b2 callingPack=com.android.systemui req=3 flags=0x0 sdk=34
+12-31 22:28:51.729  1606  2051 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+12-31 22:28:51.729  1606  2051 W AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-31 22:28:52.067   396   773 D AudioFlinger: Client defaulted notificationFrames to 12512 for frameCount 25024
+12-31 22:28:58.808   396   411 D AudioFlinger: Client defaulted notificationFrames to 2180 for frameCount 4360
+12-31 22:28:59.558   518   518 D FlashNotifController: requestStartFlashNotification
+12-31 22:28:59.558   518   518 I FlashNotifController: startFlashNotification: type=1, tag=android
+12-31 22:28:59.558   518   518 D FlashNotifController: Flash notification is disabled
+12-31 22:28:59.559   518   518 W NotificationHistory: Attempted to add notif for locked/gone/disabled user 0
+12-31 22:28:59.560  1606  2051 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+12-31 22:28:59.560  1606  2051 W AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-31 22:28:59.568   518  2880 I MediaFocusControl: requestAudioFocus() from uid/pid 10167/831 AA=USAGE_NOTIFICATION/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@3da9842 callingPack=com.android.systemui req=3 flags=0x0 sdk=34
+12-31 22:29:00.085   396   411 D AudioFlinger: Client defaulted notificationFrames to 12512 for frameCount 25024
+12-31 22:29:02.552   396   773 D AudioFlinger: Client defaulted notificationFrames to 2180 for frameCount 4360
