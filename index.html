@@ -356,6 +356,8 @@ h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weigh
       <div style="display:flex;align-items:end"><button class="btn" id="schAdd">Dodaj dan</button></div>
     </div>
     <div class="sub" id="schOwn"></div>
+    <div class="row-btns"><label class="btn" style="display:inline-flex;align-items:center">Uvezi samo šengenske dane iz kopije<input type="file" id="schImp" accept=".json,application/json" hidden></label></div>
+    <div class="msg" id="schMsg" role="status"></div>
   </div>
 
   <h2>Postavke putnog naloga</h2>
@@ -641,12 +643,14 @@ let kmDirty=false;
 setInterval(()=>{if(kmDirty){kmDirty=false;save();}},30e3);
 
 const STOPPED_V=1.2;
+const STOP_MIN=10e3;
 function autoDetect(){
   if(!state.opts.auto||!fix)return;
   const now=Date.now(),cur=sorted().pop(),curType=cur?cur.type:null;
   const MOVING=2.8,STOPPED=STOPPED_V; // m/s: 10 km/h, ~4 km/h
   const fresh=now-fix.t<60e3;
   if(fresh&&fix.v>=MOVING&&fix.acc<60){
+    if(stoppedSince&&fix.t-stoppedSince>=STOP_MIN)movingSince=null;
     stoppedSince=null;prompted=false;dismissed=false;resetIdle();
     if(!movingSince){movingSince=fix.t;movingSinceOdo=state.odo||0;movingFrom=prevFix||lastKnown||fix;}
     if(curType!=='drive'&&now-movingSince>=45e3){
@@ -655,8 +659,9 @@ function autoDetect(){
     }
   }else if(fix.v<=STOPPED){
     // a phone lying still may get few GPS updates: an old "stopped" fix still counts as stopped
-    movingSince=null;
     if(!stoppedSince)stoppedSince=fix.t;
+    // jedna tačka s brzinom 0 usred vožnje (greška GPS-a) ne prekida brojanje do polaska
+    if(now-stoppedSince>=STOP_MIN)movingSince=null;
     try{pnStajanje(stoppedSince);}catch(e){}
     if(curType==='drive'&&!dismissed){
       const st=now-stoppedSince;
@@ -1369,6 +1374,7 @@ function markSch(k){
 function schSeen(cc,t,prevCC){
   const sc=state.sch,k=dateKey(t),inNow=SCH.has(cc);
   if(!sc.start)sc.start=k;
+  if(sc.nastavak){if(inNow)sc.inside=true;delete sc.nastavak;save();}
   if(inNow){markSch(k);sc.inside=true;}
   else if(sc.inside){
     // left Schengen
@@ -1420,6 +1426,33 @@ $('askSave').addEventListener('click',()=>{if(saveAnchor($('askLeft').value))$('
 $('askLater').addEventListener('click',()=>{state.sch.ask=false;save();renderSch();});
 $('schAdd').addEventListener('click',()=>{const k=$('schAddDate').value;if(!k)return;state.sch.days[k]=1;if(!state.sch.start||k<state.sch.start)state.sch.start=k;save();renderSch();toast('Dan '+dateTxt(dayStartOf(k))+' dodan.');});
 $('schDays').addEventListener('click',e=>{const b=e.target.closest('[data-sday]');if(!b)return;delete state.sch.days[b.dataset.sday];save();renderSch();toast('Dan uklonjen.');});
+
+// iz kopije (pune ili samo šengenske) uzima samo šengenske dane; zapisi, nalozi, slipovi i ture se ne diraju
+function uveziSengen(raw){
+  const r=raw&&raw.sch,sc=state.sch;
+  const dani=Object.keys(r&&r.days||{}).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort();
+  if(!dani.length)throw new Error();
+  const zadnji=r.last||dani[dani.length-1];
+  // kopija je napravljena u Šengenu, a ova aplikacija je počela bilježiti poslije nje:
+  // dani između se broje samo ako GPS pokaže da vozač nije izlazio
+  if(r.inside&&(!sc.start||sc.start>zadnji)){
+    if(!state.lastCC){if(zadnji===dateKey(Date.now()))sc.inside=true;else sc.nastavak=true;}
+    else if(sc.start&&SCH.has((state.borders[0]||{}).from||state.lastCC))
+      for(let k=addDays(zadnji,1),n=0;k<sc.start&&n<120;k=addDays(k,1),n++)sc.days[k]=1;
+  }
+  dani.forEach(k=>{sc.days[k]=1;});
+  if(r.start&&(!sc.start||r.start<sc.start))sc.start=r.start;
+  if(r.anchor&&(!sc.anchor||r.anchor.date>=sc.anchor.date))sc.anchor=r.anchor;
+  if(!sc.last||zadnji>sc.last)sc.last=zadnji;
+  save();renderAll();
+  return 'Šengen: uvezeno '+dani.length+' dana, zadnji '+fullDate(dani[dani.length-1])+'. U zadnjih 180 dana ukupno: '+schState().own+'.';
+}
+$('schImp').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  try{msg('schMsg',uveziSengen(JSON.parse(await f.text())),'ok');}
+  catch(_){msg('schMsg','U ovom fajlu nema šengenskih dana.','bad');}
+  e.target.value='';
+});
 
 /* ---------- render ---------- */
 function chip(id,cls,txt){const c=$(id);c.className='chip '+cls;c.querySelector('span').textContent=txt;}
@@ -1763,12 +1796,7 @@ $('impIn').addEventListener('change',async e=>{
   try{
     const raw=JSON.parse(await f.text());
     if(raw&&raw.kind==='schengen'&&raw.sch&&raw.sch.days){
-      // Schengen history only: merge, keep everything else
-      const sc=state.sch;Object.keys(raw.sch.days).forEach(k=>{sc.days[k]=1;});
-      if(raw.sch.start&&(!sc.start||raw.sch.start<sc.start))sc.start=raw.sch.start;
-      if(raw.sch.anchor&&(!sc.anchor||raw.sch.anchor.date>=sc.anchor.date))sc.anchor=raw.sch.anchor;
-      if(raw.sch.last&&(!sc.last||raw.sch.last>sc.last))sc.last=raw.sch.last;
-      save();renderAll();msg('setMsg','Šengen: uvezeno '+Object.keys(raw.sch.days).length+' dana.','ok');
+      msg('setMsg',uveziSengen(raw),'ok');
     }else{
       const p=normalize(raw);if(!p.entries.length&&!p.profile.name)throw new Error();
       if(state.entries.length&&!confirm('Uvoz zamjenjuje sve podatke u aplikaciji podacima iz kopije ('+p.entries.length+' zapisa). Nastaviti?')){e.target.value='';return;}
@@ -1855,7 +1883,7 @@ try{const P=pnS();let ch=false;
   if(ch)save();}catch(e){}
 renderOpts();renderAll();startGps();wake();nameMissing();
 // nova verzija: provjera svakih 5 min i pri povratku u aplikaciju; učitava se sama (podaci su u telefonu)
-const APP_VER='2026-12-31.1';$('appVer').textContent=APP_VER;
+const APP_VER='2027-01-01.1';$('appVer').textContent=APP_VER;
 async function provjeriVerziju(){
   if(!navigator.onLine||document.hidden)return;
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_VER='([^']+)'/);

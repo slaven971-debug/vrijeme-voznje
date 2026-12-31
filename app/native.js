@@ -40,7 +40,7 @@ try{Object.defineProperty(window,'Notification',{value:VVNotification,configurab
 
 /* ---------- GPS u pozadini (zamjena za navigator.geolocation) ---------- */
 let gpsSeq=0,lastPos=null,bgState='nije pokrenut';
-const fixes=[],stats={n:0,hidden:0,maxLag:0}; // zadnjih 60 tačaka i brojač, za provjeru
+const fixes=[],stats={n:0,hidden:0,maxLag:0}; // zadnjih 1200 tačaka (20 min) i brojač, za provjeru
 const watches={};
 function toPos(l){
   return {coords:{latitude:l.latitude,longitude:l.longitude,accuracy:l.accuracy==null?999:l.accuracy,altitude:l.altitude,
@@ -62,7 +62,7 @@ async function bgStart(id){
       }
       if(!loc)return;
       bgState='radi';lastPos=toPos(loc);
-      fixes.push({t:Date.now(),lt:loc.time,lat:+loc.latitude.toFixed(5),lon:+loc.longitude.toFixed(5),acc:loc.accuracy,spd:loc.speed,vis:document.visibilityState});if(fixes.length>60)fixes.shift();
+      fixes.push({t:Date.now(),lt:loc.time,lat:+loc.latitude.toFixed(5),lon:+loc.longitude.toFixed(5),acc:loc.accuracy,spd:loc.speed,vis:document.visibilityState});if(fixes.length>1200)fixes.shift();
       stats.n++;if(document.hidden)stats.hidden++;if(loc.time)stats.maxLag=Math.max(stats.maxLag,Date.now()-loc.time);
       w.ok(lastPos);
     });

@@ -111,6 +111,8 @@ const check = (name, ok, info) => {results.push({name, ok: !!ok, info}); log(ok 
   const st = await ev(`JSON.parse(localStorage.getItem('vrijeme-voznje-v1'))`);
   const stats = await ev('VVNative.stats');
   writeFileSync(`${OUT}/state.json`, JSON.stringify({t, stats, state: st}, null, 1));
+  // sve GPS tačke: da se vidi šta je emulator stvarno poslao ako vožnja nije upisana
+  writeFileSync(`${OUT}/tacke.json`, JSON.stringify(await ev('VVNative.fixes')));
   shot('03-poslije');
   const E = (st.entries || []).sort((a, b) => a.start - b.start);
   const fmt = x => new Date(x).toISOString().slice(11, 19);
